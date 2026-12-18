@@ -8,8 +8,8 @@ Host-side unit tests (Tasks 3, 4, 6, 7, 8, 11) run with `pio test -e native` and
 
 ## Tasks
 
-- [ ] 1. PlatformIO project scaffold and build verification
-  - [ ] 1.1 Create `platformio.ini` targeting `esp32dev` with Arduino framework, 115200 monitor speed, and lib_deps: `madhephaestus/ESP32Servo`, `Ds1302` (Treboada).
+- [x] 1. PlatformIO project scaffold and build verification
+  - [x] 1.1 Create `platformio.ini` targeting `esp32dev` with Arduino framework, 115200 monitor speed, and lib_deps: `madhephaestus/ESP32Servo`, `Ds1302` (Treboada).
   - [~] 1.2 Create `src/main.cpp` with an empty `setup()` and `loop()` that compiles cleanly.
   - [~] 1.3 Create the directory tree: `src/core/`, `src/hardware/`, `src/config/`, `src/storage/`, `src/diagnostics/`, `src/connectivity/`.
   - [~] 1.4 Add a `.gitignore` excluding `.pio/` and build artefacts.
@@ -24,7 +24,7 @@ Host-side unit tests (Tasks 3, 4, 6, 7, 8, 11) run with `pio test -e native` and
   - Verifies: Requirements 10.1, 10.2
   - Depends on: Task 1
 
-- [ ] 3. SystemConfig struct and ConfigManager — Configuration module
+- [x] 3. SystemConfig struct and ConfigManager — Configuration module
   - [~] 3.1 Create `src/config/SystemConfig.h` declaring `ServoConfig`, `SensorConfig`, `RTCConfig`, `ConnectivityConfig`, and the aggregate `SystemConfig` struct with all fields documented and provisional defaults marked PROVISIONAL.
   - [~] 3.2 Create `src/config/ConfigValidator.h/.cpp` implementing `bool validate(const SystemConfig&)` that checks every field against its constraints and logs failures with parameter name and rejected value.
   - [~] 3.3 Create `src/config/ConfigDefaults.h` declaring `constexpr SystemConfig DEFAULT_CONFIG` with safe provisional values for all fields.
@@ -34,7 +34,7 @@ Host-side unit tests (Tasks 3, 4, 6, 7, 8, 11) run with `pio test -e native` and
   - Verifies: Requirements 2.1-2.9, 10.4
   - Depends on: Task 2
 
-- [ ] 4. StorageManager — Storage module
+- [x] 4. StorageManager — Storage module
   - [~] 4.1 Create `src/storage/OperationRecord.h` declaring `enum class OperationState { PENDING, COMPLETED, FAILED, INTERRUPTED }` and the `OperationRecord` struct.
   - [~] 4.2 Create `src/storage/StorageManager.h/.cpp` implementing `init()`, `saveConfig()`, `loadConfig()`, `saveOperationRecord()`, `loadOperationRecord()`, and `clearOperationRecord()` using `Preferences`. Namespace `"dispenser"` for config, `"op_rec"` for operation records.
   - [~] 4.3 Ensure no other module includes `<Preferences.h>` directly — only `StorageManager`.
@@ -50,7 +50,7 @@ Host-side unit tests (Tasks 3, 4, 6, 7, 8, 11) run with `pio test -e native` and
   - Verifies: Requirements 2.3, 2.4, 3.1-3.3
   - Depends on: Tasks 3, 4
 
-- [ ] 6. ServoDriver — Hardware module
+- [x] 6. ServoDriver — Hardware module
   - [~] 6.1 Create `src/hardware/ServoDriver.h/.cpp` wrapping `ESP32Servo` for GPIO25. Implement `init(const ServoConfig&)`, `setAngle(int)`, `goToOpen()`, `goToClosed()`, and `isActive()`.
   - [~] 6.2 `setAngle()` must enforce `[minAngle, maxAngle]`, log a warning and return false for out-of-range values without emitting any PWM command.
   - [~] 6.3 `init()` must call `goToClosed()` as the first operation.
@@ -60,7 +60,7 @@ Host-side unit tests (Tasks 3, 4, 6, 7, 8, 11) run with `pio test -e native` and
   - Verifies: Requirements 4.1-4.8, 10.3
   - Depends on: Tasks 3, 2
 
-- [ ] 7. SensorDriver — Hardware module
+- [x] 7. SensorDriver — Hardware module
   - [~] 7.1 Create `src/hardware/SensorDriver.h/.cpp` for HC-SR04 on TRIG=GPIO26, ECHO=GPIO27. Implement `init(const SensorConfig&)` and `measure() -> SensorResult`.
   - [~] 7.2 `measure()` pulses TRIG 10 us, reads ECHO with `pulseIn()` up to the configured timeout, converts to cm, collects `numSamples`, discards values outside `[minValidDist, maxValidDist]`, computes median, returns INVALID if fewer than `minValidSamples` valid readings.
   - [~] 7.3 Classify median: below `lowDist` -> AVAILABLE; at or above `lowDist` and below `emptyDist` -> LOW; at or above `emptyDist` -> EMPTY.
@@ -72,7 +72,7 @@ Host-side unit tests (Tasks 3, 4, 6, 7, 8, 11) run with `pio test -e native` and
   - Verifies: Requirements 5.1-5.8
   - Depends on: Tasks 3, 2
 
-- [ ] 8. RTCDriver — Hardware module
+- [x] 8. RTCDriver — Hardware module
   - [~] 8.1 Confirm `Ds1302` is in `lib_deps` in `platformio.ini`.
   - [~] 8.2 Create `src/hardware/RTCDriver.h/.cpp` wrapping `Treboada/Ds1302`. Instantiate with `Ds1302 _rtc(5, 18, 19)` (RST=GPIO5, CLK=GPIO18, DAT=GPIO19).
   - [~] 8.3 Implement `init(const RTCConfig&)`: call `_rtc.init()`, check `_rtc.isHalted()`, log result. If halted set `_available = false` and log WARN. If running, read datetime and validate year in [2024, 2099].
@@ -83,7 +83,7 @@ Host-side unit tests (Tasks 3, 4, 6, 7, 8, 11) run with `pio test -e native` and
   - Verifies: Requirements 6.1-6.7
   - Depends on: Tasks 3, 2
 
-- [ ] 9. DiagnosticReport and startup sequence — Diagnostics module
+- [x] 9. DiagnosticReport and startup sequence — Diagnostics module
   - [~] 9.1 Create `src/diagnostics/DiagnosticReport.h` declaring `enum class ComponentStatus { INITIALIZED, RESPONDING, FAILED, NOT_VERIFIED }`, `enum class ConfigSource { NVS, DEFAULT }`, and the `DiagnosticReport` struct.
   - [~] 9.2 Create `src/diagnostics/StartupDiagnostics.h/.cpp` implementing `DiagnosticReport run(StorageManager&, ConfigManager&, ServoDriver&, SensorDriver&, RTCDriver&)` following the startup sequence in design.md.
   - [~] 9.3 Servo MUST be reported as `INITIALIZED` only — not `RESPONDING`. Do not assert physical position.
@@ -93,7 +93,7 @@ Host-side unit tests (Tasks 3, 4, 6, 7, 8, 11) run with `pio test -e native` and
   - Verifies: Requirements 7.1-7.9, 8.6
   - Depends on: Tasks 5, 6, 7, 8
 
-- [ ] 10. Reset and power-interruption recovery
+- [x] 10. Reset and power-interruption recovery
   - [~] 10.1 Capture `esp_reset_reason()` at the very start of `setup()` before any other initialisation.
   - [~] 10.2 In `StartupDiagnostics::run()`: after NVS load, check for a PENDING `OperationRecord`. If found, mark INTERRUPTED, log WARN with reset reason, set `report.interruptedOp = true`.
   - [~] 10.3 Confirm `ServoDriver::init()` (and therefore `goToClosed()`) is called on every boot regardless of interrupted-operation state.
@@ -101,7 +101,7 @@ Host-side unit tests (Tasks 3, 4, 6, 7, 8, 11) run with `pio test -e native` and
   - Verifies: Requirements 8.1-8.7
   - Depends on: Task 9
 
-- [ ] 11. DispenserController — Core module
+- [x] 11. DispenserController — Core module
   - [~] 11.1 Create `src/core/DispenserController.h/.cpp` with the state machine: IDLE -> MEASURING -> OPENING -> HOLDING -> CLOSING -> COMPLETED / FAILED / BLOCKED_EMPTY / BLOCKED_INVALID.
   - [~] 11.2 `requestDispense()` returns false immediately if state is not IDLE; otherwise transitions to MEASURING.
   - [~] 11.3 `update()` advances the state machine using `millis()` for the HOLDING duration. No `delay()` calls anywhere.
@@ -116,7 +116,7 @@ Host-side unit tests (Tasks 3, 4, 6, 7, 8, 11) run with `pio test -e native` and
   - Verifies: Requirements 4.1-4.8, 5.6-5.8, 8.4, 10.3, 10.5
   - Depends on: Tasks 9, 10
 
-- [ ] 12. WiFiManager — Connectivity module
+- [x] 12. WiFiManager — Connectivity module
   - [~] 12.1 Create `src/connectivity/WiFiManager.h/.cpp` implementing `init(const ConnectivityConfig&)`, `connect()`, `isConnected()`, and `update()`.
   - [~] 12.2 `connect()` calls `WiFi.begin(ssid, password)` and returns immediately without blocking.
   - [~] 12.3 `update()` checks `WiFi.status()`; if disconnected and the reconnect interval has elapsed via `millis()`, calls `connect()`.
