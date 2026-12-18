@@ -33,7 +33,26 @@ On this machine PlatformIO Core runs via `python -m platformio ...`; a host g++ 
 - Native unit tests: 6 suites, 59/59 cases PASSED (config validation, sensor logic, servo limits, RTC year range, operation-record transitions, dispenser controller state machine).
 - ESP32 target compile: see `../CHANGELOG.md` for the recorded result of the latest build.
 
-Physical validation has NOT been performed yet. Every hardware-dependent behaviour below must be executed on the mounted circuit before it may be called verified.
+Physical validation was executed on the mounted circuit (2026-12-18) with results recorded below. Procedure P1-P8 below remains the reference for re-runs.
+
+### Physical validation results (mounted circuit)
+
+| Test | Result | Evidence (serial log, captured) |
+|---|---|---|
+| P1 boot diagnostics | PASSED | full summary line; servo=INITIALIZED (+user-confirmed homing motion), sensor/storage RESPONDING, config=DEFAULT, interruptedOp=0, resetReason=1 |
+| P2 servo cycle | PASSED | one open (90 deg) -> ~2 s hold -> one close; user confirmed single physical portion |
+| P3 sensor bands | PASSED | 5.12 cm->AVAILABLE, 11.84 cm->LOW, 18.81 cm->EMPTY; invalid path observed with open air |
+| P4 RTC set + retention | CONDITIONAL PASS | set to build time ok (RESPONDING); retention PASSED once (15:39 plausible after full outage) but FAILED again on a later total outage (year=2000/2013) -> CR2032 retention unreliable; battery seating/jumper/VBAT check pending before final sign-off |
+| P5 NVS persistence | PASSED | two consecutive boots storage=RESPONDING, config=DEFAULT, no [ERROR][Storage]; magic/version fallback path exercised |
+| P6 interrupted-cycle recovery | PASSED | real power cut during HOLDING (no closing/completed logs, single pre-cut cycle, single post-cut boot, servo homed, no auto re-dispense) + in-session controlled reset captured: WARN interrupted-cycle line and summary interruptedOp=1 |
+| P7 offline operation | PASSED | >200 s continuous run with Wi-Fi absent; dispense/level/RTC serial commands kept working; heartbeat/keep-alive present |
+| P8 duplicate guard | PASSED | second 'd' during active cycle rejected (state logged); single physical motion confirmed by user |
+
+Findings from physical validation:
+- F1 (fixed, 5c6efb4): absent NVS namespace no longer reports storage FAILED; provisioning on virgin partition verified on hardware.
+- F4 (open, hardware): DS1302 battery retention intermittent across total power outages; scheduling (future stage) must not rely on it until the CR2032 path is verified (seat/jumper/VBAT~3 V).
+- F5 (observation, next-stage backlog): Wi-Fi retry log lines appeared far more often than the configured 15 s interval during the long offline capture; functionality stayed non-blocking, but logging cadence deserves review when connectivity work resumes.
+- Serial-port note: opening/closing the COM port can auto-reset the board (CH340 DTR/RTS). In-session controlled resets were used for deterministic captures.
 
 ## Module structure
 
