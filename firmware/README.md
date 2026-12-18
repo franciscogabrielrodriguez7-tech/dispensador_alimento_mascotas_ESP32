@@ -1,87 +1,130 @@
 ﻿# Firmware — ESP32 Pet Food Dispenser
 
-This directory contains all source code, configuration, and documentation for the ESP32 firmware.
+All source code, configuration, and documentation for the ESP32 firmware lives here. The formal requirements are the Kiro spec in `../.kiro/specs/firmware-foundation/`; the coding rules are the steering files in `../.kiro/steering/`.
 
 ## Hardware
 
 | Component | Model | Pins |
 |---|---|---|
 | Microcontroller | ESP32 DevKit V1 | — |
-| Servo | SG90 | GPIO25 |
-| Ultrasonic sensor | HC-SR04 | TRIG=GPIO26, ECHO=GPIO27 (voltage divider on ECHO) |
-| RTC | DS1302 | CLK=GPIO18, DAT=GPIO19, RST=GPIO5 |
+| Servo | SG90 | GPIO25 (5 V rail with 100 uF decoupling) |
+| Ultrasonic sensor | HC-SR04 | TRIG=GPIO26, ECHO=GPIO27 via 5V->3.3V divider |
+| RTC | DS1302 | CLK=GPIO18, DAT=GPIO19, RST=GPIO5 (CR2032 backup) |
 
-The physical circuit is mounted. Do not change pin assignments in software.
+The physical circuit is mounted and tested at wiring level. Pin assignments are fixed by the circuit; software must never change them.
 
-## Build
+The SG90 has no position feedback sensor: the firmware commands angles and reports `INITIALIZED`, never physical confirmation of closure.
+
+## Build and test
 
 ```bash
-# Compile for ESP32
-pio run
+cd firmware
 
-# Flash to device
-pio run -t upload
-
-# Serial monitor (115200 baud)
-pio device monitor
-
-# Host-side unit tests (no hardware required)
-pio test -e native
+pio run                      # compile ESP32 target
+pio run -t upload            # flash the board
+pio device monitor           # serial monitor at 115200
+pio test -e native           # host-side unit tests (no hardware needed)
 ```
 
-## Module Structure
+On this machine PlatformIO Core runs via `python -m platformio ...`; a host g++ is required for the native tests (a portable WinLibs MinGW in PATH is sufficient).
+
+### Verified results (host machine, no hardware)
+
+- Native unit tests: 6 suites, 59/59 cases PASSED (config validation, sensor logic, servo limits, RTC year range, operation-record transitions, dispenser controller state machine).
+- ESP32 target compile: see `../CHANGELOG.md` for the recorded result of the latest build.
+
+Physical validation has NOT been performed yet. Every hardware-dependent behaviour below must be executed on the mounted circuit before it may be called verified.
+
+## Module structure
 
 ```
 src/
-  main.cpp          -- setup() and loop() only; no business logic
-  core/             -- DispenserController (dispensing state machine)
-  hardware/         -- ServoDriver, SensorDriver, RTCDriver
-  config/           -- SystemConfig, ConfigDefaults, ConfigValidator, ConfigManager
-  storage/          -- OperationRecord, StorageManager (sole NVS owner)
-  diagnostics/      -- Logger, DiagnosticReport, StartupDiagnostics
-  connectivity/     -- WiFiManager
-test/               -- Host-side unit tests (pio test -e native)
+  main.cpp                    -- wiring + serial diagnostic tools only
+  core/DispenserController.h   -- header-only state machine (host-testable)
+  core/DispenserInterfaces.h   -- seams the controller depends on
+  hardware/Pins.h              -- physical pin map (single source of truth)
+  hardware/ServoDriver.*       -- SG90 via ESP32Servo, limits enforced
+  hardware/SensorDriver.*      -- HC-SR04 burst acquisition
+  hardware/SensorLogic.h       -- pure median/classification logic
+  hardware/RTCDriver.*         -- DS1302 (Treboada/Ds1302)
+  config/SystemConfig.h        -- aggregated configuration structs
+  config/ConfigDefaults.h      -- PROVISIONAL defaults
+  config/ConfigValidator.h     -- header-only validation rules
+  config/ConfigManager.*       -- NVS-first load/apply
+  storage/OperationRecord.h    -- record model + transition rules
+  storage/StorageManager.*     -- sole Preferences/NVS owner
+  diagnostics/Logger.h         -- header-only serial logger
+  diagnostics/DiagnosticReport.h
+  diagnostics/StartupDiagnostics.* -- approved boot sequence
+  connectivity/WiFiManager.*   -- non-blocking Wi-Fi connect/reconnect
+test/
+  test_config_validation/  test_sensor_logic/  test_servo_limits/
+  test_rtc_validation/    test_operation_record/  test_dispenser_controller/
 ```
 
-## Implementation Status
+Design notes:
+- Pure logic is header-only so the native tests link the exact production rules (PlatformIO native test programs do not link project source units).
+- Hardware-dependent translation units compile empty under `NATIVE_ENV`, so one tree serves both targets.
+- The controller depends only on the interfaces in `core/DispenserInterfaces.h`; concrete drivers implement them, and the tests drive the same logic with fakes.
 
-Firmware implementation follows the tasks in the Kiro spec.
-See: `../.kiro/specs/firmware-foundation/tasks.md`
+## Serial diagnostic tools (115200 baud)
 
-No modules are implemented yet. The scaffold (platformio.ini, directory structure, empty main.cpp) is in place.
+| Key | Action |
+|---|---|
+| `h` | print help |
+| `d` | request a manual dispensing cycle |
+| `l` | read the food level once |
+| `r` | reprint the startup diagnostic summary |
+| `t` | set the DS1302 to the firmware build date/time |
+| `p` | write a PENDING operation record (power-cut recovery rehearsal) |
+| `x` | clear the stored operation record |
 
-## Libraries
+Wi-Fi credentials are intentionally NOT settable over serial in this stage; they belong to NVS provisioning (API decision AD-016).
 
-| Library | Version | Purpose |
-|---|---|---|
-| madhephaestus/ESP32Servo | latest | Hardware-PWM servo on any GPIO |
-| Ds1302 (Treboada) | latest | DS1302 3-wire RTC driver |
-| Preferences (built-in) | — | NVS persistent storage |
-| WiFi (built-in) | — | Wi-Fi connectivity |
+## Physical validation procedure
 
-## Physical Test Procedure
+Execute in order on the mounted circuit. Required: firmware flashed, serial monitor open at 115200, device powered from the 5 V / 3 A supply.
 
-PENDING PHYSICAL VALIDATION — no tests have been performed on hardware yet.
+### P1 — Boot diagnostics
+1. Press EN/RESET.
+2. Expect, within ~2 s, lines beginning `[INFO][Main] booting`, then per-component lines, then:
+   `[INFO][Diag] summary: servo=INITIALIZED sensor=RESPONDING rtc=RESPONDING storage=RESPONDING config=DEFAULT interruptedOp=0 resetReason=N`.
+3. Acceptance: servo INITIALIZED (never RESPONDING); sensor RESPONDING; storage RESPONDING; rtc RESPONDING after P4 has set time once (FAILED with `oscillator halted` is expected on a brand-new DS1302 until P4).
 
-The physical test procedure will be documented here after firmware implementation is complete.
-Key tests to perform:
-1. Load firmware, observe serial boot diagnostic.
-2. Verify servo homes to closed angle on boot.
-3. Verify HC-SR04 produces valid readings at known distances.
-4. Verify DS1302 retains time across power cycle with CR2032 cell.
-5. Verify NVS config persistence across power cycle.
-6. Verify interrupted-cycle detection (cut power during dispense, verify INTERRUPTED on next boot).
-7. Verify Wi-Fi loss does not block local operation.
+### P2 — Servo cycle
+1. Send `d`.
+2. Expect: `manual dispense accepted`, then Core state lines `MEASURING -> OPENING -> HOLDING -> CLOSING -> COMPLETED`, and Servo open/close command logs.
+3. Observe the gate physically opening, holding ~2 s, returning closed.
+4. Acceptance: exactly one open and one close motion per `d`; a second `d` during the hold logs `duplicate dispense rejected`.
 
-## Spec and Steering
+### P3 — Sensor levels
+1. With the deposit empty-ish/known targets, send `l` repeatedly while placing a flat obstacle at roughly 5 cm, 15 cm, and 25 cm from the sensor face.
+2. Expect `[INFO][Sensor] median distance X cm -> level N` with levels AVAILABLE (~5 cm), LOW (~15 cm), EMPTY (>=18 cm), and invalid handling beyond 25 cm.
+3. Acceptance: boundaries match the configured thresholds (PROVISIONAL until you calibrate real distances into NVS later).
 
-The formal requirements, design, and task plan are in:
-- `../.kiro/specs/firmware-foundation/`
+### P4 — RTC set and retention
+1. Send `t` once; expect `RTC set from build time: ok (RESPONDING)`.
+2. Send `r`; expect rtc=RESPONDING.
+3. Remove main power for >=1 minute (CR2032 installed), repower, send `r`.
+4. Acceptance: rtc stays RESPONDING and epoch advances across the outage (heartbeats `[INFO][RTC]`/time plausible).
 
-Steering (coding rules, architecture constraints) is in:
-- `../.kiro/steering/`
+### P5 — Configuration persistence
+1. Reboot twice; both summaries must show config=DEFAULT on a fresh NVS, or config=NVS once a future config write path exists.
+2. Acceptance: no `[ERROR][Storage]` lines; NVS opens RESPONDING every boot.
 
-## API Communication
+### P6 — Interrupted-cycle recovery
+1. Send `p` (writes a PENDING record), then cut power within a few seconds.
+2. Repower and watch the boot summary.
+3. Acceptance: a `[WARN][Diag] interrupted dispensing cycle detected` line; summary shows interruptedOp=1; servo still commanded closed at boot; NO portion is dispensed automatically. Send `x` afterwards to clear the record.
+4. Real-cycle variant (optional): send `d` and cut power exactly during the HOLD phase; same acceptance plus the record path exercised by the real cycle.
 
-The firmware communicates with the backend according to `../docs/api/DEVICE_COMMUNICATION.md`.
-The full contract is in `../docs/api/`.
+### P7 — Wi-Fi absence / local operation
+1. Leave credentials unset (they are not provisioned in this stage).
+2. Expect `[WARN][WiFi] no credentials provisioned; staying offline (local operation continues)` and heartbeats continuing every 15 s.
+3. Acceptance: dispensing (`d`), level reads (`l`), and RTC (`t`) all keep working with Wi-Fi down; no blocking or watchdog resets.
+
+### P8 — Duplicate-order guard (manual)
+1. Send `d` and, during the hold, send `d` again.
+2. Acceptance: second request logs rejection; only one portion is dispensed.
+
+Record every result (pass/fail, observed distances, angles) before marking the spec tasks physically validated.
