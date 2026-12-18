@@ -1,0 +1,1731 @@
+openapi: "3.1.0"
+
+info:
+  title: Pet Food Dispenser API
+  version: 1.0.0
+  description: |
+    REST API for the automatic pet food dispenser system.
+    Shared contract for firmware (ESP32), backend, and frontend development.
+
+    **Status:** Approved.
+
+    Three actors use this API:
+    - **Frontend**: browser client; uses user JWT for authentication.
+    - **ESP32 Firmware**: embedded device; uses device access token.
+    - **Backend**: implements the API; never contacts the device directly.
+
+    All timestamps are ISO 8601 UTC strings.
+    All identifiers are UUID v4 strings.
+    Distances are in centimetres. Durations in seconds. Angles in degrees.
+
+servers:
+  - url: https://api.example.com/api/v1
+    description: Production server (placeholder — replace before deployment)
+  - url: http://localhost:3000/api/v1
+    description: Local development
+
+security:
+  - userBearerAuth: []
+
+tags:
+  - name: Authentication
+    description: User and device token management
+  - name: Users
+    description: User profile
+  - name: Devices
+    description: Device registration and status
+  - name: Configuration
+    description: Device configuration management
+  - name: Orders
+    description: Manual feeding orders
+  - name: Schedules
+    description: Recurring feeding schedules
+  - name: Measurements
+    description: Sensor readings
+  - name: Events
+    description: System events and diagnostics
+  - name: History
+    description: Feeding history
+
+
+paths:
+
+  # ---------------------------------------------------------------------------
+  # Authentication
+  # ---------------------------------------------------------------------------
+
+  /auth/login:
+    post:
+      tags: [Authentication]
+      summary: User login
+      description: Authenticate a user and receive access and refresh tokens.
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/LoginRequest"
+            example:
+              email: user@example.com
+              password: "correct-horse-battery-staple"
+      responses:
+        "200":
+          description: Login successful
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/LoginResponse"
+              example:
+                accessToken: eyJhbGciOiJIUzI1NiJ9.example
+                expiresIn: 900
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "422":
+          $ref: "#/components/responses/ValidationError"
+
+  /auth/refresh:
+    post:
+      tags: [Authentication]
+      summary: Refresh access token
+      description: Exchange a valid refresh token for a new access token.
+      security: []
+      responses:
+        "200":
+          description: New access token issued
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/LoginResponse"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+
+  /auth/logout:
+    post:
+      tags: [Authentication]
+      summary: Logout and revoke session
+      responses:
+        "204":
+          description: Session revoked
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+
+  /auth/device/token:
+    post:
+      tags: [Authentication]
+      summary: Device credential exchange
+      description: |
+        The ESP32 exchanges its provisioned API key for a short-lived device
+        access token. This endpoint does not require a user token.
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/DeviceTokenRequest"
+            example:
+              deviceId: a1b2c3d4-e5f6-7890-abcd-ef1234567890
+              apiKey: "some-high-entropy-device-api-key-32-bytes"
+      responses:
+        "200":
+          description: Device access token issued
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/DeviceTokenResponse"
+              example:
+                accessToken: eyJhbGciOiJIUzI1NiJ9.device
+                expiresIn: 3600
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+
+
+  # ---------------------------------------------------------------------------
+  # Users
+  # ---------------------------------------------------------------------------
+
+  /users/me:
+    get:
+      tags: [Users]
+      summary: Get current user profile
+      responses:
+        "200":
+          description: User profile
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/User"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+    patch:
+      tags: [Users]
+      summary: Update profile fields
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UserPatch"
+      responses:
+        "200":
+          description: Updated user profile
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/User"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "422":
+          $ref: "#/components/responses/ValidationError"
+
+  # ---------------------------------------------------------------------------
+  # Devices
+  # ---------------------------------------------------------------------------
+
+  /devices:
+    get:
+      tags: [Devices]
+      summary: List devices for the authenticated user
+      responses:
+        "200":
+          description: List of devices
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Device"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+    post:
+      tags: [Devices]
+      summary: Register a new device
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/DeviceRegistrationRequest"
+            example:
+              label: Living room dispenser
+      responses:
+        "201":
+          description: Device registered
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/DeviceRegistrationResponse"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "422":
+          $ref: "#/components/responses/ValidationError"
+
+  /devices/{deviceId}:
+    parameters:
+      - $ref: "#/components/parameters/deviceId"
+    get:
+      tags: [Devices]
+      summary: Get device details and current status
+      responses:
+        "200":
+          description: Device details
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Device"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+    delete:
+      tags: [Devices]
+      summary: Remove device association
+      responses:
+        "204":
+          description: Device removed
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+
+  /devices/{deviceId}/status:
+    parameters:
+      - $ref: "#/components/parameters/deviceId"
+    put:
+      tags: [Devices]
+      summary: ESP32 reports current device status
+      description: |
+        Called by the ESP32 firmware on every status report cycle.
+        This is a full replace of the device's latest status record.
+        The backend updates lastSeenAt and connectionStatus on receipt.
+      security:
+        - deviceBearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/DeviceStatusReport"
+            example:
+              firmwareVersion: "1.0.0"
+              uptime: 3600
+              wifiRssi: -65
+              foodLevel: LOW
+              distanceCm: 12.4
+              sensorStatus: RESPONDING
+              servoStatus: INITIALIZED
+              rtcStatus: RESPONDING
+              rtcDatetime: "2026-12-17T14:30:00"
+              storageStatus: RESPONDING
+              lastResetReason: POWERON
+              operationalState: IDLE
+              configVersion: 5
+              scheduleVersion: 2
+      responses:
+        "200":
+          description: Status recorded
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "422":
+          $ref: "#/components/responses/ValidationError"
+
+
+  # ---------------------------------------------------------------------------
+  # Configuration
+  # ---------------------------------------------------------------------------
+
+  /devices/{deviceId}/config:
+    parameters:
+      - $ref: "#/components/parameters/deviceId"
+    get:
+      tags: [Configuration]
+      summary: Get device configuration
+      description: Returns the full configuration for the device. Called by both frontend and ESP32.
+      security:
+        - userBearerAuth: []
+        - deviceBearerAuth: []
+      responses:
+        "200":
+          description: Device configuration
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/DeviceConfig"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+    put:
+      tags: [Configuration]
+      summary: Replace device configuration
+      description: |
+        Replaces the full device configuration. The backend increments the
+        version automatically. Only the user may call this endpoint.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/DeviceConfigUpdate"
+      responses:
+        "200":
+          description: Configuration updated
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/DeviceConfig"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "422":
+          $ref: "#/components/responses/ValidationError"
+
+  /devices/{deviceId}/config/version:
+    parameters:
+      - $ref: "#/components/parameters/deviceId"
+    get:
+      tags: [Configuration]
+      summary: Lightweight config version check
+      description: |
+        Returns only the version number and updatedAt timestamp.
+        The ESP32 polls this before deciding whether to fetch the full config.
+      security:
+        - deviceBearerAuth: []
+      responses:
+        "200":
+          description: Config version
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ConfigVersion"
+              example:
+                version: 5
+                updatedAt: "2026-12-17T10:00:00Z"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+
+
+  # ---------------------------------------------------------------------------
+  # Feeding Orders
+  # ---------------------------------------------------------------------------
+
+  /devices/{deviceId}/orders:
+    parameters:
+      - $ref: "#/components/parameters/deviceId"
+    post:
+      tags: [Orders]
+      summary: Create a manual feeding order
+      description: |
+        Creates a new manual feeding order. The order enters `pending` state
+        and waits to be picked up by the device.
+
+        Include the `Idempotency-Key` header (UUID v4) to prevent double
+        submission on retry.
+      parameters:
+        - name: Idempotency-Key
+          in: header
+          required: true
+          schema:
+            type: string
+            format: uuid
+          description: UUID v4 to prevent duplicate order creation on retry
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateOrderRequest"
+            example:
+              openDuration: 2.5
+      responses:
+        "201":
+          description: Order created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/FeedingOrder"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "422":
+          $ref: "#/components/responses/ValidationError"
+    get:
+      tags: [Orders]
+      summary: List feeding orders
+      parameters:
+        - name: status
+          in: query
+          schema:
+            type: string
+            enum: [pending, accepted, executing, completed, failed, interrupted, expired, cancelled, rejected]
+          description: Filter by order status
+        - name: limit
+          in: query
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 100
+            default: 20
+        - name: offset
+          in: query
+          schema:
+            type: integer
+            minimum: 0
+            default: 0
+      responses:
+        "200":
+          description: List of orders
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/OrderList"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+
+  /devices/{deviceId}/orders/{orderId}:
+    parameters:
+      - $ref: "#/components/parameters/deviceId"
+      - $ref: "#/components/parameters/orderId"
+    get:
+      tags: [Orders]
+      summary: Get a specific order
+      responses:
+        "200":
+          description: Order details
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/FeedingOrder"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+    delete:
+      tags: [Orders]
+      summary: Cancel a pending order
+      description: |
+        Cancels an order that has not yet been accepted by the device.
+        Returns 409 Conflict if the order is already accepted or in a terminal state.
+      responses:
+        "200":
+          description: Order cancelled
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/FeedingOrder"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "409":
+          $ref: "#/components/responses/Conflict"
+
+  /devices/{deviceId}/orders/pending:
+    parameters:
+      - $ref: "#/components/parameters/deviceId"
+    get:
+      tags: [Orders]
+      summary: ESP32 polls for the next pending order
+      description: |
+        Returns at most one pending order for the device to execute.
+        Returns `{ "order": null }` if no order is pending.
+        Does not change order state.
+      security:
+        - deviceBearerAuth: []
+      responses:
+        "200":
+          description: Pending order or null
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PendingOrderResponse"
+              examples:
+                withOrder:
+                  summary: Order available
+                  value:
+                    order:
+                      orderId: 7f3d1234-ab56-7890-cdef-123456789abc
+                      openDuration: 2.5
+                      expiresAt: "2026-12-17T14:35:00Z"
+                      source: manual
+                noOrder:
+                  summary: No pending order
+                  value:
+                    order: null
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+
+  /devices/{deviceId}/orders/{orderId}/accept:
+    parameters:
+      - $ref: "#/components/parameters/deviceId"
+      - $ref: "#/components/parameters/orderId"
+    post:
+      tags: [Orders]
+      summary: ESP32 accepts an order
+      description: |
+        The device declares it will execute this order. Transitions state from
+        `pending` to `accepted`.
+
+        Returns 410 Gone if the order has expired.
+        Returns 409 Conflict if already accepted.
+      security:
+        - deviceBearerAuth: []
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              type: object
+      responses:
+        "200":
+          description: Order accepted
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/FeedingOrder"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "409":
+          $ref: "#/components/responses/Conflict"
+        "410":
+          description: Order has expired; device must discard it
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /devices/{deviceId}/orders/{orderId}/result:
+    parameters:
+      - $ref: "#/components/parameters/deviceId"
+      - $ref: "#/components/parameters/orderId"
+    post:
+      tags: [Orders]
+      summary: ESP32 reports order execution result
+      description: |
+        The device reports the outcome of a feeding cycle.
+        Idempotent: a second POST with the same `resultId` returns the existing
+        record without side effects.
+      security:
+        - deviceBearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/OrderResultRequest"
+            example:
+              orderId: 7f3d1234-ab56-7890-cdef-123456789abc
+              resultId: 9a8b7c6d-5e4f-3a2b-1c0d-ef9876543210
+              result: completed
+              executedAt: "2026-12-17T14:30:05"
+              completedAt: "2026-12-17T14:30:08"
+              openDurationActual: 2.5
+              rejectionReason: null
+              foodLevelAtExecution: AVAILABLE
+              distanceCmAtExecution: 5.2
+      responses:
+        "200":
+          description: Result recorded (or already recorded — idempotent)
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/FeedingOrder"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "422":
+          $ref: "#/components/responses/ValidationError"
+
+
+  # ---------------------------------------------------------------------------
+  # Schedules
+  # ---------------------------------------------------------------------------
+
+  /devices/{deviceId}/schedules:
+    parameters:
+      - $ref: "#/components/parameters/deviceId"
+    post:
+      tags: [Schedules]
+      summary: Create a recurring schedule
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateScheduleRequest"
+            example:
+              label: Morning feed
+              enabled: true
+              hour: 8
+              minute: 0
+              daysOfWeek: [1, 2, 3, 4, 5]
+              openDuration: 2.5
+      responses:
+        "201":
+          description: Schedule created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Schedule"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "422":
+          $ref: "#/components/responses/ValidationError"
+    get:
+      tags: [Schedules]
+      summary: List all schedules for a device
+      responses:
+        "200":
+          description: Schedule list
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Schedule"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+
+  /devices/{deviceId}/schedules/sync:
+    parameters:
+      - $ref: "#/components/parameters/deviceId"
+    get:
+      tags: [Schedules]
+      summary: ESP32 fetches full schedule list with version
+      description: |
+        Returns the complete schedule list and the current scheduleVersion.
+        The device replaces its local list atomically when the version differs.
+        Deleted schedules are absent from the response.
+      security:
+        - deviceBearerAuth: []
+      responses:
+        "200":
+          description: Schedule sync payload
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ScheduleSyncResponse"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+
+  /devices/{deviceId}/schedules/{scheduleId}:
+    parameters:
+      - $ref: "#/components/parameters/deviceId"
+      - $ref: "#/components/parameters/scheduleId"
+    get:
+      tags: [Schedules]
+      summary: Get a specific schedule
+      responses:
+        "200":
+          description: Schedule
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Schedule"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+    put:
+      tags: [Schedules]
+      summary: Replace a schedule
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateScheduleRequest"
+      responses:
+        "200":
+          description: Schedule updated
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Schedule"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "422":
+          $ref: "#/components/responses/ValidationError"
+    delete:
+      tags: [Schedules]
+      summary: Delete a schedule
+      responses:
+        "204":
+          description: Schedule deleted
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+
+  # ---------------------------------------------------------------------------
+  # Measurements
+  # ---------------------------------------------------------------------------
+
+  /devices/{deviceId}/measurements:
+    parameters:
+      - $ref: "#/components/parameters/deviceId"
+    post:
+      tags: [Measurements]
+      summary: ESP32 posts a batch of sensor measurements
+      security:
+        - deviceBearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/MeasurementBatch"
+      responses:
+        "201":
+          description: Measurements recorded
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "422":
+          $ref: "#/components/responses/ValidationError"
+    get:
+      tags: [Measurements]
+      summary: Query measurement history
+      parameters:
+        - name: from
+          in: query
+          schema:
+            type: string
+            format: date-time
+          description: Start of time range (ISO 8601)
+        - name: to
+          in: query
+          schema:
+            type: string
+            format: date-time
+          description: End of time range (ISO 8601)
+        - name: limit
+          in: query
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 500
+            default: 100
+      responses:
+        "200":
+          description: Measurement list
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Measurement"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+
+  # ---------------------------------------------------------------------------
+  # Events
+  # ---------------------------------------------------------------------------
+
+  /devices/{deviceId}/events:
+    parameters:
+      - $ref: "#/components/parameters/deviceId"
+    post:
+      tags: [Events]
+      summary: ESP32 posts a system event
+      security:
+        - deviceBearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/EventReport"
+            example:
+              eventType: INTERRUPTED_OPERATION
+              occurredAt: "2026-12-17T14:25:00"
+              severity: WARN
+              details:
+                orderId: 7f3d1234-ab56-7890-cdef-123456789abc
+                resetReason: BROWNOUT
+      responses:
+        "201":
+          description: Event recorded
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "422":
+          $ref: "#/components/responses/ValidationError"
+    get:
+      tags: [Events]
+      summary: Query system event history
+      parameters:
+        - name: limit
+          in: query
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 200
+            default: 50
+        - name: offset
+          in: query
+          schema:
+            type: integer
+            minimum: 0
+            default: 0
+      responses:
+        "200":
+          description: Event list
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Event"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+
+  # ---------------------------------------------------------------------------
+  # History
+  # ---------------------------------------------------------------------------
+
+  /devices/{deviceId}/history:
+    parameters:
+      - $ref: "#/components/parameters/deviceId"
+    get:
+      tags: [History]
+      summary: Paginated feeding history (manual + scheduled)
+      parameters:
+        - name: limit
+          in: query
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 200
+            default: 50
+        - name: offset
+          in: query
+          schema:
+            type: integer
+            minimum: 0
+            default: 0
+        - name: from
+          in: query
+          schema:
+            type: string
+            format: date-time
+        - name: to
+          in: query
+          schema:
+            type: string
+            format: date-time
+      responses:
+        "200":
+          description: Feeding history
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/HistoryResponse"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+
+
+components:
+
+  securitySchemes:
+    userBearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+      description: User JWT access token obtained from POST /auth/login
+    deviceBearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+      description: Device JWT access token obtained from POST /auth/device/token
+
+  parameters:
+    deviceId:
+      name: deviceId
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+      description: UUID of the target device
+    orderId:
+      name: orderId
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+      description: UUID of the feeding order
+    scheduleId:
+      name: scheduleId
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+      description: UUID of the schedule
+
+  responses:
+    Unauthorized:
+      description: Missing or invalid authentication token
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/ErrorResponse"
+          example:
+            error:
+              code: UNAUTHORIZED
+              message: Missing or invalid authentication token.
+              details: {}
+    Forbidden:
+      description: Token valid but insufficient permission for this resource
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/ErrorResponse"
+          example:
+            error:
+              code: FORBIDDEN
+              message: You do not have permission to access this resource.
+              details: {}
+    NotFound:
+      description: Resource does not exist
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/ErrorResponse"
+          example:
+            error:
+              code: NOT_FOUND
+              message: The requested resource was not found.
+              details: {}
+    Conflict:
+      description: State conflict
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/ErrorResponse"
+          example:
+            error:
+              code: CONFLICT
+              message: The order has already been accepted.
+              details: {}
+    ValidationError:
+      description: Schema or business-rule validation failure
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/ErrorResponse"
+          example:
+            error:
+              code: VALIDATION_ERROR
+              message: Request validation failed.
+              details:
+                fields:
+                  - field: openDuration
+                    message: Must be between 0.1 and 30.0
+
+
+  schemas:
+
+    # -------------------------------------------------------------------------
+    # Auth
+    # -------------------------------------------------------------------------
+
+    LoginRequest:
+      type: object
+      required: [email, password]
+      properties:
+        email:
+          type: string
+          format: email
+        password:
+          type: string
+          minLength: 8
+
+    LoginResponse:
+      type: object
+      required: [accessToken, expiresIn]
+      properties:
+        accessToken:
+          type: string
+        expiresIn:
+          type: integer
+          description: Seconds until the access token expires
+
+    DeviceTokenRequest:
+      type: object
+      required: [deviceId, apiKey]
+      properties:
+        deviceId:
+          type: string
+          format: uuid
+        apiKey:
+          type: string
+          minLength: 32
+
+    DeviceTokenResponse:
+      type: object
+      required: [accessToken, expiresIn]
+      properties:
+        accessToken:
+          type: string
+        expiresIn:
+          type: integer
+
+    # -------------------------------------------------------------------------
+    # Users
+    # -------------------------------------------------------------------------
+
+    User:
+      type: object
+      required: [userId, email, displayName, createdAt]
+      properties:
+        userId:
+          type: string
+          format: uuid
+        email:
+          type: string
+          format: email
+        displayName:
+          type: string
+          minLength: 1
+          maxLength: 100
+        createdAt:
+          type: string
+          format: date-time
+
+    UserPatch:
+      type: object
+      properties:
+        displayName:
+          type: string
+          minLength: 1
+          maxLength: 100
+
+    # -------------------------------------------------------------------------
+    # Devices
+    # -------------------------------------------------------------------------
+
+    Device:
+      type: object
+      required: [deviceId, ownerId, label, registeredAt, connectionStatus, operationalState, configVersion, scheduleVersion]
+      properties:
+        deviceId:
+          type: string
+          format: uuid
+        ownerId:
+          type: string
+          format: uuid
+        label:
+          type: string
+          minLength: 1
+          maxLength: 100
+        firmwareVersion:
+          type: string
+          nullable: true
+        registeredAt:
+          type: string
+          format: date-time
+        lastSeenAt:
+          type: string
+          format: date-time
+          nullable: true
+        connectionStatus:
+          type: string
+          enum: [online, offline]
+        operationalState:
+          type: string
+          enum: [IDLE, MEASURING, OPENING, HOLDING, CLOSING, FAILED, UNKNOWN]
+        configVersion:
+          type: integer
+          minimum: 0
+        scheduleVersion:
+          type: integer
+          minimum: 0
+
+    DeviceRegistrationRequest:
+      type: object
+      required: [label]
+      properties:
+        label:
+          type: string
+          minLength: 1
+          maxLength: 100
+
+    DeviceRegistrationResponse:
+      type: object
+      required: [deviceId, label, deviceApiKey]
+      properties:
+        deviceId:
+          type: string
+          format: uuid
+        label:
+          type: string
+        deviceApiKey:
+          type: string
+          description: |
+            High-entropy API key to provision into the ESP32 NVS.
+            This is returned ONCE at registration. Store it securely.
+            It is never returned again.
+
+    DeviceStatusReport:
+      type: object
+      required: [firmwareVersion, uptime, operationalState, configVersion, scheduleVersion]
+      properties:
+        firmwareVersion:
+          type: string
+        uptime:
+          type: integer
+          minimum: 0
+          description: Seconds since last boot
+        wifiRssi:
+          type: integer
+          nullable: true
+          description: Wi-Fi signal strength in dBm
+        foodLevel:
+          type: string
+          enum: [AVAILABLE, LOW, EMPTY, UNKNOWN]
+          nullable: true
+        distanceCm:
+          type: number
+          format: float
+          nullable: true
+        sensorStatus:
+          type: string
+          enum: [RESPONDING, FAILED]
+          nullable: true
+        servoStatus:
+          type: string
+          enum: [INITIALIZED]
+          description: |
+            Only INITIALIZED is valid. The firmware cannot confirm physical position.
+        rtcStatus:
+          type: string
+          enum: [RESPONDING, FAILED]
+          nullable: true
+        rtcDatetime:
+          type: string
+          nullable: true
+          description: Local datetime from RTC (no timezone suffix). Null if RTC failed.
+        storageStatus:
+          type: string
+          enum: [RESPONDING, FAILED]
+          nullable: true
+        lastResetReason:
+          type: string
+          enum: [POWERON, SW_RESET, WATCHDOG, PANIC, BROWNOUT, UNKNOWN]
+          nullable: true
+        operationalState:
+          type: string
+          enum: [IDLE, MEASURING, OPENING, HOLDING, CLOSING, FAILED, UNKNOWN]
+        configVersion:
+          type: integer
+          minimum: 0
+        scheduleVersion:
+          type: integer
+          minimum: 0
+
+    # -------------------------------------------------------------------------
+    # Configuration
+    # -------------------------------------------------------------------------
+
+    ConfigVersion:
+      type: object
+      required: [version, updatedAt]
+      properties:
+        version:
+          type: integer
+          minimum: 1
+        updatedAt:
+          type: string
+          format: date-time
+
+    ServoConfig:
+      type: object
+      required: [closedAngle, openAngle, openDuration, minAngle, maxAngle]
+      properties:
+        closedAngle:
+          type: integer
+          minimum: 0
+          maximum: 180
+        openAngle:
+          type: integer
+          minimum: 0
+          maximum: 180
+        openDuration:
+          type: number
+          format: float
+          minimum: 0.1
+          maximum: 30.0
+        minAngle:
+          type: integer
+          minimum: 0
+          maximum: 180
+        maxAngle:
+          type: integer
+          minimum: 0
+          maximum: 180
+
+    SensorConfig:
+      type: object
+      required: [fullDistance, lowDistance, emptyDistance, minValidDist, maxValidDist, numSamples, minValidSamples, sampleInterval, measureTimeout]
+      properties:
+        fullDistance:
+          type: number
+          format: float
+          minimum: 0
+        lowDistance:
+          type: number
+          format: float
+          minimum: 0
+        emptyDistance:
+          type: number
+          format: float
+          minimum: 0
+        minValidDist:
+          type: number
+          format: float
+          minimum: 0
+        maxValidDist:
+          type: number
+          format: float
+          minimum: 0
+        numSamples:
+          type: integer
+          minimum: 1
+          maximum: 20
+        minValidSamples:
+          type: integer
+          minimum: 1
+        sampleInterval:
+          type: integer
+          minimum: 10
+          maximum: 500
+          description: Milliseconds between samples
+        measureTimeout:
+          type: integer
+          minimum: 100
+          maximum: 5000
+          description: Milliseconds for ECHO timeout
+
+    RTCConfig:
+      type: object
+      required: [timezoneOffset]
+      properties:
+        timezoneOffset:
+          type: integer
+          minimum: -840
+          maximum: 840
+          description: Minutes from UTC
+
+    ConnectivityConfig:
+      type: object
+      required: [reconnectInterval, statusReportInterval, configPollInterval, orderPollInterval]
+      properties:
+        reconnectInterval:
+          type: integer
+          minimum: 5000
+          maximum: 300000
+          description: Milliseconds between reconnect attempts
+        statusReportInterval:
+          type: integer
+          minimum: 10000
+          maximum: 3600000
+        configPollInterval:
+          type: integer
+          minimum: 10000
+          maximum: 3600000
+        orderPollInterval:
+          type: integer
+          minimum: 1000
+          maximum: 60000
+
+    DeviceConfig:
+      type: object
+      required: [version, updatedAt, servo, sensor, rtc, connectivity]
+      properties:
+        version:
+          type: integer
+          minimum: 1
+        updatedAt:
+          type: string
+          format: date-time
+        servo:
+          $ref: "#/components/schemas/ServoConfig"
+        sensor:
+          $ref: "#/components/schemas/SensorConfig"
+        rtc:
+          $ref: "#/components/schemas/RTCConfig"
+        connectivity:
+          $ref: "#/components/schemas/ConnectivityConfig"
+
+    DeviceConfigUpdate:
+      type: object
+      required: [servo, sensor, rtc, connectivity]
+      properties:
+        servo:
+          $ref: "#/components/schemas/ServoConfig"
+        sensor:
+          $ref: "#/components/schemas/SensorConfig"
+        rtc:
+          $ref: "#/components/schemas/RTCConfig"
+        connectivity:
+          $ref: "#/components/schemas/ConnectivityConfig"
+
+    # -------------------------------------------------------------------------
+    # Orders
+    # -------------------------------------------------------------------------
+
+    CreateOrderRequest:
+      type: object
+      required: [openDuration]
+      properties:
+        openDuration:
+          type: number
+          format: float
+          minimum: 0.1
+          maximum: 30.0
+          description: Servo open duration in seconds
+
+    FeedingOrder:
+      type: object
+      required: [orderId, deviceId, createdBy, source, openDuration, status, createdAt, expiresAt]
+      properties:
+        orderId:
+          type: string
+          format: uuid
+        deviceId:
+          type: string
+          format: uuid
+        createdBy:
+          type: string
+          format: uuid
+        source:
+          type: string
+          enum: [manual, scheduled]
+        openDuration:
+          type: number
+          format: float
+        status:
+          type: string
+          enum: [pending, accepted, executing, completed, failed, interrupted, expired, cancelled, rejected]
+        createdAt:
+          type: string
+          format: date-time
+        expiresAt:
+          type: string
+          format: date-time
+        acceptedAt:
+          type: string
+          format: date-time
+          nullable: true
+        executedAt:
+          type: string
+          format: date-time
+          nullable: true
+        completedAt:
+          type: string
+          format: date-time
+          nullable: true
+        result:
+          type: string
+          nullable: true
+          enum: [completed, failed, interrupted, rejected, expired, cancelled, null]
+        rejectionReason:
+          type: string
+          nullable: true
+          enum: [FOOD_EMPTY, SENSOR_INVALID, CYCLE_ACTIVE, ORDER_EXPIRED, SERVO_FAULT, null]
+
+    PendingOrderItem:
+      type: object
+      required: [orderId, openDuration, expiresAt, source]
+      properties:
+        orderId:
+          type: string
+          format: uuid
+        openDuration:
+          type: number
+          format: float
+        expiresAt:
+          type: string
+          format: date-time
+        source:
+          type: string
+          enum: [manual, scheduled]
+
+    PendingOrderResponse:
+      type: object
+      required: [order]
+      properties:
+        order:
+          oneOf:
+            - $ref: "#/components/schemas/PendingOrderItem"
+            - type: "null"
+
+    OrderResultRequest:
+      type: object
+      required: [orderId, resultId, result]
+      properties:
+        orderId:
+          type: string
+          format: uuid
+        resultId:
+          type: string
+          format: uuid
+          description: UUID assigned by the firmware for deduplication
+        result:
+          type: string
+          enum: [completed, failed, interrupted, rejected]
+        executedAt:
+          type: string
+          nullable: true
+          description: Local RTC datetime when servo opened
+        completedAt:
+          type: string
+          nullable: true
+          description: Local RTC datetime when servo closed
+        openDurationActual:
+          type: number
+          format: float
+          nullable: true
+        rejectionReason:
+          type: string
+          nullable: true
+          enum: [FOOD_EMPTY, SENSOR_INVALID, CYCLE_ACTIVE, ORDER_EXPIRED, SERVO_FAULT, null]
+        foodLevelAtExecution:
+          type: string
+          nullable: true
+          enum: [AVAILABLE, LOW, EMPTY, UNKNOWN, null]
+        distanceCmAtExecution:
+          type: number
+          format: float
+          nullable: true
+
+    OrderList:
+      type: object
+      required: [total, items]
+      properties:
+        total:
+          type: integer
+        items:
+          type: array
+          items:
+            $ref: "#/components/schemas/FeedingOrder"
+
+    # -------------------------------------------------------------------------
+    # Schedules
+    # -------------------------------------------------------------------------
+
+    CreateScheduleRequest:
+      type: object
+      required: [label, enabled, hour, minute, daysOfWeek, openDuration]
+      properties:
+        label:
+          type: string
+          minLength: 1
+          maxLength: 100
+        enabled:
+          type: boolean
+        hour:
+          type: integer
+          minimum: 0
+          maximum: 23
+        minute:
+          type: integer
+          minimum: 0
+          maximum: 59
+        daysOfWeek:
+          type: array
+          items:
+            type: integer
+            minimum: 0
+            maximum: 6
+          minItems: 1
+          maxItems: 7
+          uniqueItems: true
+          description: 0=Sunday, 1=Monday, ..., 6=Saturday
+        openDuration:
+          type: number
+          format: float
+          minimum: 0.1
+          maximum: 30.0
+
+    Schedule:
+      allOf:
+        - $ref: "#/components/schemas/CreateScheduleRequest"
+        - type: object
+          required: [scheduleId, deviceId, createdAt, updatedAt]
+          properties:
+            scheduleId:
+              type: string
+              format: uuid
+            deviceId:
+              type: string
+              format: uuid
+            createdAt:
+              type: string
+              format: date-time
+            updatedAt:
+              type: string
+              format: date-time
+
+    ScheduleSyncResponse:
+      type: object
+      required: [scheduleVersion, schedules]
+      properties:
+        scheduleVersion:
+          type: integer
+          minimum: 0
+        schedules:
+          type: array
+          items:
+            $ref: "#/components/schemas/Schedule"
+
+    # -------------------------------------------------------------------------
+    # Measurements
+    # -------------------------------------------------------------------------
+
+    Measurement:
+      type: object
+      required: [measurementId, deviceId, recordedAt, valid]
+      properties:
+        measurementId:
+          type: string
+          format: uuid
+        deviceId:
+          type: string
+          format: uuid
+        recordedAt:
+          type: string
+          description: Local datetime from RTC (no timezone suffix)
+        distanceCm:
+          type: number
+          format: float
+          nullable: true
+        foodLevel:
+          type: string
+          enum: [AVAILABLE, LOW, EMPTY, UNKNOWN]
+          nullable: true
+        valid:
+          type: boolean
+        sensorError:
+          type: string
+          nullable: true
+          enum: [TIMEOUT, OUT_OF_RANGE, INSUFFICIENT_SAMPLES, null]
+
+    MeasurementBatch:
+      type: object
+      required: [measurements]
+      properties:
+        measurements:
+          type: array
+          items:
+            type: object
+            required: [recordedAt, valid]
+            properties:
+              recordedAt:
+                type: string
+              distanceCm:
+                type: number
+                format: float
+                nullable: true
+              foodLevel:
+                type: string
+                enum: [AVAILABLE, LOW, EMPTY, UNKNOWN]
+                nullable: true
+              valid:
+                type: boolean
+              sensorError:
+                type: string
+                nullable: true
+
+    # -------------------------------------------------------------------------
+    # Events
+    # -------------------------------------------------------------------------
+
+    EventReport:
+      type: object
+      required: [eventType, severity]
+      properties:
+        eventType:
+          type: string
+          enum: [BOOT, RESET, INTERRUPTED_OPERATION, SENSOR_FAILED, RTC_HALTED, STORAGE_FAILED, CONFIG_FALLBACK, DISPENSE_BLOCKED]
+        occurredAt:
+          type: string
+          nullable: true
+          description: Local RTC datetime
+        severity:
+          type: string
+          enum: [INFO, WARN, ERROR]
+        details:
+          type: object
+          additionalProperties: true
+          nullable: true
+
+    Event:
+      allOf:
+        - $ref: "#/components/schemas/EventReport"
+        - type: object
+          required: [eventId, deviceId, receivedAt]
+          properties:
+            eventId:
+              type: string
+              format: uuid
+            deviceId:
+              type: string
+              format: uuid
+            receivedAt:
+              type: string
+              format: date-time
+              description: UTC timestamp when the backend received the event
+
+    # -------------------------------------------------------------------------
+    # History
+    # -------------------------------------------------------------------------
+
+    HistoryResponse:
+      type: object
+      required: [total, items]
+      properties:
+        total:
+          type: integer
+        items:
+          type: array
+          items:
+            $ref: "#/components/schemas/FeedingOrder"
+
+    # -------------------------------------------------------------------------
+    # Errors
+    # -------------------------------------------------------------------------
+
+    ErrorResponse:
+      type: object
+      required: [error]
+      properties:
+        error:
+          type: object
+          required: [code, message]
+          properties:
+            code:
+              type: string
+              description: Machine-readable error code
+            message:
+              type: string
+              description: Human-readable error description
+            details:
+              type: object
+              additionalProperties: true
+              nullable: true
