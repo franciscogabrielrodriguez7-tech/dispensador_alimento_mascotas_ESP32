@@ -18,8 +18,15 @@ constexpr uint32_t    FORMAT_VER = 1u;
 bool StorageManager::init() {
     Preferences p;
     if (!p.begin(NS_CONFIG, true)) {
-        Logger::log(LogLevel::ERROR, "Storage", "NVS namespace 'dispenser' could not be opened read-only");
-        return false;
+        // Virgin NVS: the 'dispenser' namespace does not exist yet. A read-only
+        // open cannot create it, but an absent namespace is not a storage fault
+        // (spec Req 7.6). Re-open read-write once: this provisions the
+        // namespace; if that also fails the partition itself is unhealthy.
+        if (!p.begin(NS_CONFIG, false)) {
+            Logger::log(LogLevel::ERROR, "Storage", "NVS namespace 'dispenser' could not be opened read-write");
+            return false;
+        }
+        Logger::log(LogLevel::INFO, "Storage", "NVS namespace 'dispenser' provisioned on virgin partition");
     }
     p.end();
     Logger::log(LogLevel::INFO, "Storage", "NVS opened and readable: RESPONDING");
