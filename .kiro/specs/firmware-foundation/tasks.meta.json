@@ -1,0 +1,542 @@
+{
+  "pbtResults": {},
+  "executionHistory": {
+    "1.1 Create `platformio.ini` targeting `esp32dev` with Arduino framework, 115200 monitor speed, and lib_deps: `madhephaestus/ESP32Servo`, `Ds1302` (Treboada).": [
+      {
+        "executionId": "d90cef7c-e082-4baf-b82a-1e42eb7480c0",
+        "chatSessionId": "sess_111c3807-d2bd-459b-8589-b9098a41fdde",
+        "timestamp": 1797559969269
+      },
+      {
+        "executionId": "d90cef7c-e082-4baf-b82a-1e42eb7480c0",
+        "chatSessionId": "sess_111c3807-d2bd-459b-8589-b9098a41fdde",
+        "timestamp": 1797559982917
+      }
+    ],
+    "1.2 Create `src/main.cpp` with an empty `setup()` and `loop()` that compiles cleanly.": [
+      {
+        "executionId": "d90cef7c-e082-4baf-b82a-1e42eb7480c0",
+        "chatSessionId": "sess_111c3807-d2bd-459b-8589-b9098a41fdde",
+        "timestamp": 1797559969718
+      }
+    ],
+    "1.3 Create the directory tree: `src/core/`, `src/hardware/`, `src/config/`, `src/storage/`, `src/diagnostics/`, `src/connectivity/`.": [
+      {
+        "executionId": "d90cef7c-e082-4baf-b82a-1e42eb7480c0",
+        "chatSessionId": "sess_111c3807-d2bd-459b-8589-b9098a41fdde",
+        "timestamp": 1797559969957
+      }
+    ],
+    "1.4 Add a `.gitignore` excluding `.pio/` and build artefacts.": [
+      {
+        "executionId": "d90cef7c-e082-4baf-b82a-1e42eb7480c0",
+        "chatSessionId": "sess_111c3807-d2bd-459b-8589-b9098a41fdde",
+        "timestamp": 1797559970069
+      }
+    ],
+    "1.5 Verify the project compiles with `pio run` without errors or warnings.": [
+      {
+        "executionId": "d90cef7c-e082-4baf-b82a-1e42eb7480c0",
+        "chatSessionId": "sess_111c3807-d2bd-459b-8589-b9098a41fdde",
+        "timestamp": 1797559970197
+      }
+    ],
+    "2.1 Create `src/diagnostics/Logger.h` declaring `enum class LogLevel { DEBUG, INFO, WARN, ERROR }` and the `Logger` class with static `log()` and `logf()` methods.": [
+      {
+        "executionId": "d90cef7c-e082-4baf-b82a-1e42eb7480c0",
+        "chatSessionId": "sess_111c3807-d2bd-459b-8589-b9098a41fdde",
+        "timestamp": 1797559970326
+      }
+    ],
+    "2.2 Create `src/diagnostics/Logger.cpp` implementing `log()` to print `[LEVEL][Module] message` to `Serial`, and `logf()` using `vsnprintf` into a fixed 256-byte buffer.": [
+      {
+        "executionId": "d90cef7c-e082-4baf-b82a-1e42eb7480c0",
+        "chatSessionId": "sess_111c3807-d2bd-459b-8589-b9098a41fdde",
+        "timestamp": 1797559970406
+      }
+    ],
+    "2.3 Add `Serial.begin(115200)` and a boot message via `Logger` to `main.cpp` `setup()`.": [
+      {
+        "executionId": "d90cef7c-e082-4baf-b82a-1e42eb7480c0",
+        "chatSessionId": "sess_111c3807-d2bd-459b-8589-b9098a41fdde",
+        "timestamp": 1797559970487
+      }
+    ],
+    "2.4 Compile and confirm logger output appears on serial monitor with correct format.": [
+      {
+        "executionId": "d90cef7c-e082-4baf-b82a-1e42eb7480c0",
+        "chatSessionId": "sess_111c3807-d2bd-459b-8589-b9098a41fdde",
+        "timestamp": 1797559970575
+      }
+    ],
+    "3.1 Create `src/config/SystemConfig.h` declaring `ServoConfig`, `SensorConfig`, `RTCConfig`, `ConnectivityConfig`, and the aggregate `SystemConfig` struct with all fields documented and provisional defaults marked PROVISIONAL.": [
+      {
+        "executionId": "d90cef7c-e082-4baf-b82a-1e42eb7480c0",
+        "chatSessionId": "sess_111c3807-d2bd-459b-8589-b9098a41fdde",
+        "timestamp": 1797559970676
+      }
+    ],
+    "3.2 Create `src/config/ConfigValidator.h/.cpp` implementing `bool validate(const SystemConfig&)` that checks every field against its constraints and logs failures with parameter name and rejected value.": [
+      {
+        "executionId": "d90cef7c-e082-4baf-b82a-1e42eb7480c0",
+        "chatSessionId": "sess_111c3807-d2bd-459b-8589-b9098a41fdde",
+        "timestamp": 1797559970780
+      }
+    ],
+    "3.3 Create `src/config/ConfigDefaults.h` declaring `constexpr SystemConfig DEFAULT_CONFIG` with safe provisional values for all fields.": [
+      {
+        "executionId": "d90cef7c-e082-4baf-b82a-1e42eb7480c0",
+        "chatSessionId": "sess_111c3807-d2bd-459b-8589-b9098a41fdde",
+        "timestamp": 1797559970908
+      }
+    ],
+    "3.4 Create `src/config/ConfigManager.h/.cpp` implementing `init()`, `getConfig()`, `applyConfig()`, `resetToDefaults()`, and `getSource()`. `applyConfig()` must call the validator before accepting any config.": [
+      {
+        "executionId": "d90cef7c-e082-4baf-b82a-1e42eb7480c0",
+        "chatSessionId": "sess_111c3807-d2bd-459b-8589-b9098a41fdde",
+        "timestamp": 1797559971054
+      }
+    ],
+    "3.5 Write host-side unit tests in `test/test_config/test_config_validation.cpp`: (a) valid default config passes, (b) each field set to an out-of-bounds value fails validation.": [
+      {
+        "executionId": "d90cef7c-e082-4baf-b82a-1e42eb7480c0",
+        "chatSessionId": "sess_111c3807-d2bd-459b-8589-b9098a41fdde",
+        "timestamp": 1797559971176
+      }
+    ],
+    "3.6 Run `pio test -e native` and confirm all config validation tests pass.": [
+      {
+        "executionId": "d90cef7c-e082-4baf-b82a-1e42eb7480c0",
+        "chatSessionId": "sess_111c3807-d2bd-459b-8589-b9098a41fdde",
+        "timestamp": 1797559971293
+      }
+    ],
+    "4.1 Create `src/storage/OperationRecord.h` declaring `enum class OperationState { PENDING, COMPLETED, FAILED, INTERRUPTED }` and the `OperationRecord` struct.": [
+      {
+        "executionId": "d90cef7c-e082-4baf-b82a-1e42eb7480c0",
+        "chatSessionId": "sess_111c3807-d2bd-459b-8589-b9098a41fdde",
+        "timestamp": 1797559971407
+      }
+    ],
+    "4.2 Create `src/storage/StorageManager.h/.cpp` implementing `init()`, `saveConfig()`, `loadConfig()`, `saveOperationRecord()`, `loadOperationRecord()`, and `clearOperationRecord()` using `Preferences`. Namespace `\"dispenser\"` for config, `\"op_rec\"` for operation records.": [
+      {
+        "executionId": "d90cef7c-e082-4baf-b82a-1e42eb7480c0",
+        "chatSessionId": "sess_111c3807-d2bd-459b-8589-b9098a41fdde",
+        "timestamp": 1797559971515
+      }
+    ],
+    "4.3 Ensure no other module includes `<Preferences.h>` directly — only `StorageManager`.": [
+      {
+        "executionId": "d90cef7c-e082-4baf-b82a-1e42eb7480c0",
+        "chatSessionId": "sess_111c3807-d2bd-459b-8589-b9098a41fdde",
+        "timestamp": 1797559971640
+      }
+    ],
+    "4.4 Write host-side unit tests in `test/test_storage/test_operation_record.cpp` verifying that COMPLETED and INTERRUPTED records cannot transition back to PENDING via any public API.": [
+      {
+        "executionId": "d90cef7c-e082-4baf-b82a-1e42eb7480c0",
+        "chatSessionId": "sess_111c3807-d2bd-459b-8589-b9098a41fdde",
+        "timestamp": 1797559971854
+      }
+    ],
+    "4.5 Compile the main firmware target (`pio run`) with `StorageManager` integrated into `main.cpp` `setup()`.": [
+      {
+        "executionId": "d90cef7c-e082-4baf-b82a-1e42eb7480c0",
+        "chatSessionId": "sess_111c3807-d2bd-459b-8589-b9098a41fdde",
+        "timestamp": 1797559971938
+      }
+    ],
+    "5.1 Wire `ConfigManager::init(storage)` in `main.cpp` `setup()` so it loads config from NVS on boot, falls back to defaults if validation fails, and logs the config source (NVS or DEFAULT).": [
+      {
+        "executionId": "d90cef7c-e082-4baf-b82a-1e42eb7480c0",
+        "chatSessionId": "sess_111c3807-d2bd-459b-8589-b9098a41fdde",
+        "timestamp": 1797559972019
+      }
+    ],
+    "5.2 Document a manual serial-monitor test verifying that a corrupted NVS namespace causes fallback to defaults.": [
+      {
+        "executionId": "d90cef7c-e082-4baf-b82a-1e42eb7480c0",
+        "chatSessionId": "sess_111c3807-d2bd-459b-8589-b9098a41fdde",
+        "timestamp": 1797559972106
+      }
+    ],
+    "5.3 Compile and confirm the integration builds cleanly.": [
+      {
+        "executionId": "d90cef7c-e082-4baf-b82a-1e42eb7480c0",
+        "chatSessionId": "sess_111c3807-d2bd-459b-8589-b9098a41fdde",
+        "timestamp": 1797559972201
+      }
+    ],
+    "6.1 Create `src/hardware/ServoDriver.h/.cpp` wrapping `ESP32Servo` for GPIO25. Implement `init(const ServoConfig&)`, `setAngle(int)`, `goToOpen()`, `goToClosed()`, and `isActive()`.": [
+      {
+        "executionId": "d90cef7c-e082-4baf-b82a-1e42eb7480c0",
+        "chatSessionId": "sess_111c3807-d2bd-459b-8589-b9098a41fdde",
+        "timestamp": 1797559972298
+      }
+    ],
+    "6.2 `setAngle()` must enforce `[minAngle, maxAngle]`, log a warning and return false for out-of-range values without emitting any PWM command.": [
+      {
+        "executionId": "d90cef7c-e082-4baf-b82a-1e42eb7480c0",
+        "chatSessionId": "sess_111c3807-d2bd-459b-8589-b9098a41fdde",
+        "timestamp": 1797559972448
+      }
+    ],
+    "6.3 `init()` must call `goToClosed()` as the first operation.": [
+      {
+        "executionId": "d90cef7c-e082-4baf-b82a-1e42eb7480c0",
+        "chatSessionId": "sess_111c3807-d2bd-459b-8589-b9098a41fdde",
+        "timestamp": 1797559972537
+      }
+    ],
+    "6.4 Write host-side unit tests in `test/test_hardware/test_servo_limits.cpp` using a stub: (a) in-range angle returns true, (b) below minAngle returns false, (c) above maxAngle returns false.": [
+      {
+        "executionId": "d90cef7c-e082-4baf-b82a-1e42eb7480c0",
+        "chatSessionId": "sess_111c3807-d2bd-459b-8589-b9098a41fdde",
+        "timestamp": 1797559972664
+      }
+    ],
+    "6.5 Add `ServoDriver` initialisation to `main.cpp` `setup()` and compile cleanly.": [
+      {
+        "executionId": "d90cef7c-e082-4baf-b82a-1e42eb7480c0",
+        "chatSessionId": "sess_111c3807-d2bd-459b-8589-b9098a41fdde",
+        "timestamp": 1797559972800
+      }
+    ],
+    "7.1 Create `src/hardware/SensorDriver.h/.cpp` for HC-SR04 on TRIG=GPIO26, ECHO=GPIO27. Implement `init(const SensorConfig&)` and `measure() -> SensorResult`.": [
+      {
+        "executionId": "d90cef7c-e082-4baf-b82a-1e42eb7480c0",
+        "chatSessionId": "sess_111c3807-d2bd-459b-8589-b9098a41fdde",
+        "timestamp": 1797559973032
+      }
+    ],
+    "7.2 `measure()` pulses TRIG 10 us, reads ECHO with `pulseIn()` up to the configured timeout, converts to cm, collects `numSamples`, discards values outside `[minValidDist, maxValidDist]`, computes median, returns INVALID if fewer than `minValidSamples` valid readings.": [
+      {
+        "executionId": "d90cef7c-e082-4baf-b82a-1e42eb7480c0",
+        "chatSessionId": "sess_111c3807-d2bd-459b-8589-b9098a41fdde",
+        "timestamp": 1797559973143
+      }
+    ],
+    "7.3 Classify median: below `lowDist` -> AVAILABLE; at or above `lowDist` and below `emptyDist` -> LOW; at or above `emptyDist` -> EMPTY.": [
+      {
+        "executionId": "d90cef7c-e082-4baf-b82a-1e42eb7480c0",
+        "chatSessionId": "sess_111c3807-d2bd-459b-8589-b9098a41fdde",
+        "timestamp": 1797559973236
+      }
+    ],
+    "7.4 Write host-side unit tests for all three level classifications, boundary values at thresholds, out-of-range -> INVALID, and insufficient samples -> INVALID.": [
+      {
+        "executionId": "d90cef7c-e082-4baf-b82a-1e42eb7480c0",
+        "chatSessionId": "sess_111c3807-d2bd-459b-8589-b9098a41fdde",
+        "timestamp": 1797559973337
+      }
+    ],
+    "7.5 Write host-side unit tests for the median algorithm: odd and even sample counts, partial valid samples, minimum valid samples enforcement.": [
+      {
+        "executionId": "d90cef7c-e082-4baf-b82a-1e42eb7480c0",
+        "chatSessionId": "sess_111c3807-d2bd-459b-8589-b9098a41fdde",
+        "timestamp": 1797559973423
+      }
+    ],
+    "7.6 Run `pio test -e native` for sensor tests and confirm all pass.": [
+      {
+        "executionId": "d90cef7c-e082-4baf-b82a-1e42eb7480c0",
+        "chatSessionId": "sess_111c3807-d2bd-459b-8589-b9098a41fdde",
+        "timestamp": 1797559973509
+      }
+    ],
+    "7.7 Add `SensorDriver` initialisation to `main.cpp` `setup()` and compile cleanly.": [
+      {
+        "executionId": "d90cef7c-e082-4baf-b82a-1e42eb7480c0",
+        "chatSessionId": "sess_111c3807-d2bd-459b-8589-b9098a41fdde",
+        "timestamp": 1797559973653
+      }
+    ],
+    "8.1 Confirm `Ds1302` is in `lib_deps` in `platformio.ini`.": [
+      {
+        "executionId": "d90cef7c-e082-4baf-b82a-1e42eb7480c0",
+        "chatSessionId": "sess_111c3807-d2bd-459b-8589-b9098a41fdde",
+        "timestamp": 1797559973710
+      }
+    ],
+    "8.2 Create `src/hardware/RTCDriver.h/.cpp` wrapping `Treboada/Ds1302`. Instantiate with `Ds1302 _rtc(5, 18, 19)` (RST=GPIO5, CLK=GPIO18, DAT=GPIO19).": [
+      {
+        "executionId": "d90cef7c-e082-4baf-b82a-1e42eb7480c0",
+        "chatSessionId": "sess_111c3807-d2bd-459b-8589-b9098a41fdde",
+        "timestamp": 1797559973760
+      }
+    ],
+    "8.3 Implement `init(const RTCConfig&)`: call `_rtc.init()`, check `_rtc.isHalted()`, log result. If halted set `_available = false` and log WARN. If running, read datetime and validate year in [2024, 2099].": [
+      {
+        "executionId": "d90cef7c-e082-4baf-b82a-1e42eb7480c0",
+        "chatSessionId": "sess_111c3807-d2bd-459b-8589-b9098a41fdde",
+        "timestamp": 1797559973815
+      }
+    ],
+    "8.4 Implement `isAvailable()`, `isHalted()`, `getDateTime()`, and `setDateTime()`.": [
+      {
+        "executionId": "d90cef7c-e082-4baf-b82a-1e42eb7480c0",
+        "chatSessionId": "sess_111c3807-d2bd-459b-8589-b9098a41fdde",
+        "timestamp": 1797559973873
+      }
+    ],
+    "8.5 Write host-side unit tests for year-range check: 2023 -> FAILED, 2024 -> RESPONDING, 2099 -> RESPONDING, 2100 -> FAILED.": [
+      {
+        "executionId": "d90cef7c-e082-4baf-b82a-1e42eb7480c0",
+        "chatSessionId": "sess_111c3807-d2bd-459b-8589-b9098a41fdde",
+        "timestamp": 1797559973933
+      }
+    ],
+    "8.6 Add `RTCDriver` initialisation to `main.cpp` `setup()` and compile cleanly.": [
+      {
+        "executionId": "d90cef7c-e082-4baf-b82a-1e42eb7480c0",
+        "chatSessionId": "sess_111c3807-d2bd-459b-8589-b9098a41fdde",
+        "timestamp": 1797559973996
+      }
+    ],
+    "9.1 Create `src/diagnostics/DiagnosticReport.h` declaring `enum class ComponentStatus { INITIALIZED, RESPONDING, FAILED, NOT_VERIFIED }`, `enum class ConfigSource { NVS, DEFAULT }`, and the `DiagnosticReport` struct.": [
+      {
+        "executionId": "d90cef7c-e082-4baf-b82a-1e42eb7480c0",
+        "chatSessionId": "sess_111c3807-d2bd-459b-8589-b9098a41fdde",
+        "timestamp": 1797559974055
+      }
+    ],
+    "9.2 Create `src/diagnostics/StartupDiagnostics.h/.cpp` implementing `DiagnosticReport run(StorageManager&, ConfigManager&, ServoDriver&, SensorDriver&, RTCDriver&)` following the startup sequence in design.md.": [
+      {
+        "executionId": "d90cef7c-e082-4baf-b82a-1e42eb7480c0",
+        "chatSessionId": "sess_111c3807-d2bd-459b-8589-b9098a41fdde",
+        "timestamp": 1797559974125
+      }
+    ],
+    "9.3 Servo MUST be reported as `INITIALIZED` only — not `RESPONDING`. Do not assert physical position.": [
+      {
+        "executionId": "d90cef7c-e082-4baf-b82a-1e42eb7480c0",
+        "chatSessionId": "sess_111c3807-d2bd-459b-8589-b9098a41fdde",
+        "timestamp": 1797559974227
+      }
+    ],
+    "9.4 RTC MUST be reported as `RESPONDING` only if `isAvailable()` is true; otherwise `FAILED`.": [
+      {
+        "executionId": "d90cef7c-e082-4baf-b82a-1e42eb7480c0",
+        "chatSessionId": "sess_111c3807-d2bd-459b-8589-b9098a41fdde",
+        "timestamp": 1797559974321
+      }
+    ],
+    "9.5 Replace ad-hoc `setup()` calls in `main.cpp` with a single `StartupDiagnostics::run()` call and confirm the full diagnostic summary prints on Serial.": [
+      {
+        "executionId": "d90cef7c-e082-4baf-b82a-1e42eb7480c0",
+        "chatSessionId": "sess_111c3807-d2bd-459b-8589-b9098a41fdde",
+        "timestamp": 1797559974396
+      }
+    ],
+    "9.6 Compile and test via Serial monitor: confirm every component status appears in the log.": [
+      {
+        "executionId": "d90cef7c-e082-4baf-b82a-1e42eb7480c0",
+        "chatSessionId": "sess_111c3807-d2bd-459b-8589-b9098a41fdde",
+        "timestamp": 1797559974469
+      }
+    ],
+    "10.1 Capture `esp_reset_reason()` at the very start of `setup()` before any other initialisation.": [
+      {
+        "executionId": "d90cef7c-e082-4baf-b82a-1e42eb7480c0",
+        "chatSessionId": "sess_111c3807-d2bd-459b-8589-b9098a41fdde",
+        "timestamp": 1797559974547
+      }
+    ],
+    "10.2 In `StartupDiagnostics::run()`: after NVS load, check for a PENDING `OperationRecord`. If found, mark INTERRUPTED, log WARN with reset reason, set `report.interruptedOp = true`.": [
+      {
+        "executionId": "d90cef7c-e082-4baf-b82a-1e42eb7480c0",
+        "chatSessionId": "sess_111c3807-d2bd-459b-8589-b9098a41fdde",
+        "timestamp": 1797559974621
+      }
+    ],
+    "10.3 Confirm `ServoDriver::init()` (and therefore `goToClosed()`) is called on every boot regardless of interrupted-operation state.": [
+      {
+        "executionId": "d90cef7c-e082-4baf-b82a-1e42eb7480c0",
+        "chatSessionId": "sess_111c3807-d2bd-459b-8589-b9098a41fdde",
+        "timestamp": 1797559974691
+      }
+    ],
+    "10.4 Manual serial test: write a PENDING record in a test sketch, power-cycle, confirm serial shows INTERRUPTED and servo was commanded closed.": [
+      {
+        "executionId": "d90cef7c-e082-4baf-b82a-1e42eb7480c0",
+        "chatSessionId": "sess_111c3807-d2bd-459b-8589-b9098a41fdde",
+        "timestamp": 1797559974767
+      }
+    ],
+    "11.1 Create `src/core/DispenserController.h/.cpp` with the state machine: IDLE -> MEASURING -> OPENING -> HOLDING -> CLOSING -> COMPLETED / FAILED / BLOCKED_EMPTY / BLOCKED_INVALID.": [
+      {
+        "executionId": "d90cef7c-e082-4baf-b82a-1e42eb7480c0",
+        "chatSessionId": "sess_111c3807-d2bd-459b-8589-b9098a41fdde",
+        "timestamp": 1797559974851
+      }
+    ],
+    "11.2 `requestDispense()` returns false immediately if state is not IDLE; otherwise transitions to MEASURING.": [
+      {
+        "executionId": "d90cef7c-e082-4baf-b82a-1e42eb7480c0",
+        "chatSessionId": "sess_111c3807-d2bd-459b-8589-b9098a41fdde",
+        "timestamp": 1797559974986
+      }
+    ],
+    "11.3 `update()` advances the state machine using `millis()` for the HOLDING duration. No `delay()` calls anywhere.": [
+      {
+        "executionId": "d90cef7c-e082-4baf-b82a-1e42eb7480c0",
+        "chatSessionId": "sess_111c3807-d2bd-459b-8589-b9098a41fdde",
+        "timestamp": 1797559975062
+      }
+    ],
+    "11.4 Write operation record to NVS in MEASURING -> OPENING transition (before servo moves). Update to COMPLETED or FAILED in terminal transitions.": [
+      {
+        "executionId": "d90cef7c-e082-4baf-b82a-1e42eb7480c0",
+        "chatSessionId": "sess_111c3807-d2bd-459b-8589-b9098a41fdde",
+        "timestamp": 1797559975119
+      }
+    ],
+    "11.5 MEASURING: call `SensorDriver::measure()`. EMPTY -> BLOCKED_EMPTY + log. INVALID -> BLOCKED_INVALID + log. AVAILABLE or LOW -> write PENDING record, transition to OPENING.": [
+      {
+        "executionId": "d90cef7c-e082-4baf-b82a-1e42eb7480c0",
+        "chatSessionId": "sess_111c3807-d2bd-459b-8589-b9098a41fdde",
+        "timestamp": 1797559975177
+      }
+    ],
+    "11.6 OPENING: call `ServoDriver::goToOpen()`. Returns false -> transition to FAILED.": [
+      {
+        "executionId": "d90cef7c-e082-4baf-b82a-1e42eb7480c0",
+        "chatSessionId": "sess_111c3807-d2bd-459b-8589-b9098a41fdde",
+        "timestamp": 1797559975236
+      }
+    ],
+    "11.7 HOLDING: wait for `millis() - _holdStart >= cfg.openDuration * 1000`.": [
+      {
+        "executionId": "d90cef7c-e082-4baf-b82a-1e42eb7480c0",
+        "chatSessionId": "sess_111c3807-d2bd-459b-8589-b9098a41fdde",
+        "timestamp": 1797559975291
+      }
+    ],
+    "11.8 CLOSING: call `ServoDriver::goToClosed()`.": [
+      {
+        "executionId": "d90cef7c-e082-4baf-b82a-1e42eb7480c0",
+        "chatSessionId": "sess_111c3807-d2bd-459b-8589-b9098a41fdde",
+        "timestamp": 1797559975349
+      }
+    ],
+    "11.9 Write host-side unit tests: (a) `requestDispense()` returns false when not IDLE, (b) EMPTY blocks cycle, (c) INVALID blocks cycle, (d) successful cycle reaches COMPLETED.": [
+      {
+        "executionId": "d90cef7c-e082-4baf-b82a-1e42eb7480c0",
+        "chatSessionId": "sess_111c3807-d2bd-459b-8589-b9098a41fdde",
+        "timestamp": 1797559975438
+      }
+    ],
+    "11.10 Add `DispenserController` to `main.cpp` and compile cleanly.": [
+      {
+        "executionId": "d90cef7c-e082-4baf-b82a-1e42eb7480c0",
+        "chatSessionId": "sess_111c3807-d2bd-459b-8589-b9098a41fdde",
+        "timestamp": 1797559975528
+      }
+    ],
+    "12.1 Create `src/connectivity/WiFiManager.h/.cpp` implementing `init(const ConnectivityConfig&)`, `connect()`, `isConnected()`, and `update()`.": [
+      {
+        "executionId": "d90cef7c-e082-4baf-b82a-1e42eb7480c0",
+        "chatSessionId": "sess_111c3807-d2bd-459b-8589-b9098a41fdde",
+        "timestamp": 1797559975631
+      }
+    ],
+    "12.2 `connect()` calls `WiFi.begin(ssid, password)` and returns immediately without blocking.": [
+      {
+        "executionId": "d90cef7c-e082-4baf-b82a-1e42eb7480c0",
+        "chatSessionId": "sess_111c3807-d2bd-459b-8589-b9098a41fdde",
+        "timestamp": 1797559975707
+      }
+    ],
+    "12.3 `update()` checks `WiFi.status()`; if disconnected and the reconnect interval has elapsed via `millis()`, calls `connect()`.": [
+      {
+        "executionId": "d90cef7c-e082-4baf-b82a-1e42eb7480c0",
+        "chatSessionId": "sess_111c3807-d2bd-459b-8589-b9098a41fdde",
+        "timestamp": 1797559975779
+      }
+    ],
+    "12.4 No HTTP client, no API calls, no endpoints are implemented in this stage.": [
+      {
+        "executionId": "d90cef7c-e082-4baf-b82a-1e42eb7480c0",
+        "chatSessionId": "sess_111c3807-d2bd-459b-8589-b9098a41fdde",
+        "timestamp": 1797559975848
+      }
+    ],
+    "12.5 Add `WiFiManager` to `main.cpp` `setup()` and `loop()` and compile cleanly.": [
+      {
+        "executionId": "d90cef7c-e082-4baf-b82a-1e42eb7480c0",
+        "chatSessionId": "sess_111c3807-d2bd-459b-8589-b9098a41fdde",
+        "timestamp": 1797559975928
+      }
+    ],
+    "12.6 Manual serial test: wrong credentials -> firmware continues local operation without blocking.": [
+      {
+        "executionId": "d90cef7c-e082-4baf-b82a-1e42eb7480c0",
+        "chatSessionId": "sess_111c3807-d2bd-459b-8589-b9098a41fdde",
+        "timestamp": 1797559976001
+      }
+    ],
+    "13.1 Wire all modules in `main.cpp`: StorageManager -> ConfigManager -> StartupDiagnostics -> DispenserController -> WiFiManager. `loop()` calls only `controller.update()` and `wifi.update()`.": [
+      {
+        "executionId": "d90cef7c-e082-4baf-b82a-1e42eb7480c0",
+        "chatSessionId": "sess_111c3807-d2bd-459b-8589-b9098a41fdde",
+        "timestamp": 1797559976079
+      }
+    ],
+    "13.2 Run `pio test -e native` and confirm all host-side unit tests pass (Tasks 3, 4, 6, 7, 8, 11).": [
+      {
+        "executionId": "d90cef7c-e082-4baf-b82a-1e42eb7480c0",
+        "chatSessionId": "sess_111c3807-d2bd-459b-8589-b9098a41fdde",
+        "timestamp": 1797559976158
+      }
+    ],
+    "13.3 Run `pio run` and confirm the full firmware compiles without errors.": [
+      {
+        "executionId": "d90cef7c-e082-4baf-b82a-1e42eb7480c0",
+        "chatSessionId": "sess_111c3807-d2bd-459b-8589-b9098a41fdde",
+        "timestamp": 1797559976287
+      }
+    ],
+    "13.4 Flash to ESP32 DevKit V1 and verify via Serial: (a) all component statuses printed, (b) no unexpected FAILED on a healthy circuit, (c) Logger format matches spec.": [
+      {
+        "executionId": "d90cef7c-e082-4baf-b82a-1e42eb7480c0",
+        "chatSessionId": "sess_111c3807-d2bd-459b-8589-b9098a41fdde",
+        "timestamp": 1797559976352
+      }
+    ],
+    "13.5 Physical servo test: command a dispense and confirm servo opens, holds, closes; Serial log shows every state transition.": [
+      {
+        "executionId": "d90cef7c-e082-4baf-b82a-1e42eb7480c0",
+        "chatSessionId": "sess_111c3807-d2bd-459b-8589-b9098a41fdde",
+        "timestamp": 1797559976410
+      }
+    ],
+    "13.6 Physical sensor test: objects at different distances confirm food level classifications match configured thresholds.": [
+      {
+        "executionId": "d90cef7c-e082-4baf-b82a-1e42eb7480c0",
+        "chatSessionId": "sess_111c3807-d2bd-459b-8589-b9098a41fdde",
+        "timestamp": 1797559976465
+      }
+    ],
+    "13.7 Physical RTC test: power-cycle board; DS1302 retains time on CR2032; firmware reports RESPONDING.": [
+      {
+        "executionId": "d90cef7c-e082-4baf-b82a-1e42eb7480c0",
+        "chatSessionId": "sess_111c3807-d2bd-459b-8589-b9098a41fdde",
+        "timestamp": 1797559976527
+      }
+    ],
+    "13.8 Physical reset-recovery test: cut power during a dispense; restore power; Serial shows INTERRUPTED and servo commanded to closed angle.": [
+      {
+        "executionId": "d90cef7c-e082-4baf-b82a-1e42eb7480c0",
+        "chatSessionId": "sess_111c3807-d2bd-459b-8589-b9098a41fdde",
+        "timestamp": 1797559976593
+      }
+    ],
+    "13.9 Record flash and RAM usage from `pio run -v` output.": [
+      {
+        "executionId": "d90cef7c-e082-4baf-b82a-1e42eb7480c0",
+        "chatSessionId": "sess_111c3807-d2bd-459b-8589-b9098a41fdde",
+        "timestamp": 1797559976659
+      }
+    ]
+  }
+}
