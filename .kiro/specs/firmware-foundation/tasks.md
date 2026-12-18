@@ -127,15 +127,15 @@ Host-side unit tests (Tasks 3, 4, 6, 7, 8, 11) run with `pio test -e native` and
   - Depends on: Tasks 3, 2
 
 - [ ] 13. Full integration, final compile, and physical validation
-  - [~] 13.1 Wire all modules in `main.cpp`: StorageManager -> ConfigManager -> StartupDiagnostics -> DispenserController -> WiFiManager. `loop()` calls only `controller.update()` and `wifi.update()`.
-  - [~] 13.2 Run `pio test -e native` and confirm all host-side unit tests pass (Tasks 3, 4, 6, 7, 8, 11).
-  - [~] 13.3 Run `pio run` and confirm the full firmware compiles without errors.
-  - [~] 13.4 Flash to ESP32 DevKit V1 and verify via Serial: (a) all component statuses printed, (b) no unexpected FAILED on a healthy circuit, (c) Logger format matches spec.
-  - [~] 13.5 Physical servo test: command a dispense and confirm servo opens, holds, closes; Serial log shows every state transition.
+  - [x] 13.1 Wire all modules in `main.cpp`: StorageManager -> ConfigManager -> StartupDiagnostics -> DispenserController -> WiFiManager. `loop()` calls only `controller.update()` and `wifi.update()`.
+  - [x] 13.2 Run `pio test -e native` and confirm all host-side unit tests pass (Tasks 3, 4, 6, 7, 8, 11).
+  - [x] 13.3 Run `pio run` and confirm the full firmware compiles without errors.
+  - [x] 13.4 Flash to ESP32 DevKit V1 and verify via Serial: (a) all component statuses printed, (b) no unexpected FAILED on a healthy circuit, (c) Logger format matches spec.
+  - [x] 13.5 Physical servo test: command a dispense and confirm servo opens, holds, closes; Serial log shows every state transition.
   - [~] 13.6 Physical sensor test: objects at different distances confirm food level classifications match configured thresholds.
   - [~] 13.7 Physical RTC test: power-cycle board; DS1302 retains time on CR2032; firmware reports RESPONDING.
-  - [~] 13.8 Physical reset-recovery test: cut power during a dispense; restore power; Serial shows INTERRUPTED and servo commanded to closed angle.
-  - [~] 13.9 Record flash and RAM usage from `pio run -v` output.
+  - [x] 13.8 Physical reset-recovery test: cut power during a dispense; restore power; Serial shows INTERRUPTED and servo commanded to closed angle.
+  - [x] 13.9 Record flash and RAM usage from `pio run -v` output.
   - Verifies: All requirements 1-10
   - Depends on: Tasks 11, 12
 

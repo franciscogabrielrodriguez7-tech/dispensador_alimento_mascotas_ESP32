@@ -42,7 +42,7 @@ Physical validation was executed on the mounted circuit (2026-12-18) with result
 | P1 boot diagnostics | PASSED | full summary line; servo=INITIALIZED (+user-confirmed homing motion), sensor/storage RESPONDING, config=DEFAULT, interruptedOp=0, resetReason=1 |
 | P2 servo cycle | PASSED | one open (90 deg) -> ~2 s hold -> one close; user confirmed single physical portion |
 | P3 sensor bands | PASSED | 5.12 cm->AVAILABLE, 11.84 cm->LOW, 18.81 cm->EMPTY; invalid path observed with open air |
-| P4 RTC set + retention | CONDITIONAL PASS | set to build time ok (RESPONDING); retention PASSED once (15:39 plausible after full outage) but FAILED again on a later total outage (year=2000/2013) -> CR2032 retention unreliable; battery seating/jumper/VBAT check pending before final sign-off |
+| P4 RTC set + retention | ⚠️ OPEN — hardware (F4) | Set confirmed RESPONDING in-session (`t` → `2026-12-18 15:15:52 ok`). Retention across total power outage intermittent (year=2000/2013 on subsequent cold boots). Probable cause: ZS-042 module has metallic SMD component (R6 ≈ 200 Ω load resistor) adjacent to CR2032 holder; with VCC present this feeds VBAT from VCC preventing battery from holding the oscillator on power loss. Resolution path: (a) measure VBAT vs GND with VCC off — should be ≥ 2.8 V; (b) if VBAT < 2.5 V with fresh battery seated, R6 is draining it; remove R6 or add 1N4148 in series from VCC to VBAT. Cannot close until measured. |
 | P5 NVS persistence | PASSED | two consecutive boots storage=RESPONDING, config=DEFAULT, no [ERROR][Storage]; magic/version fallback path exercised |
 | P6 interrupted-cycle recovery | PASSED | real power cut during HOLDING (no closing/completed logs, single pre-cut cycle, single post-cut boot, servo homed, no auto re-dispense) + in-session controlled reset captured: WARN interrupted-cycle line and summary interruptedOp=1 |
 | P7 offline operation | PASSED | >200 s continuous run with Wi-Fi absent; dispense/level/RTC serial commands kept working; heartbeat/keep-alive present |
@@ -50,9 +50,35 @@ Physical validation was executed on the mounted circuit (2026-12-18) with result
 
 Findings from physical validation:
 - F1 (fixed, 5c6efb4): absent NVS namespace no longer reports storage FAILED; provisioning on virgin partition verified on hardware.
-- F4 (open, hardware): DS1302 battery retention intermittent across total power outages; scheduling (future stage) must not rely on it until the CR2032 path is verified (seat/jumper/VBAT~3 V).
+- F4 (open, hardware — probable cause identified): DS1302 ZS-042 module likely has R6 load resistor adjacent to CR2032 holder. With VCC present, R6 feeds VBAT from VCC; on total power loss VBAT collapses before CR2032 can sustain the oscillator. Resolution: measure VBAT with VCC off (expect ≥ 2.8 V); if below threshold, remove R6 or add 1N4148 series diode from VCC to VBAT. Firmware behaviour confirmed correct (detects implausible year, reports FAILED, no blocking). Cannot close F4 without voltage measurement.
 - F5 (observation, next-stage backlog): Wi-Fi retry log lines appeared far more often than the configured 15 s interval during the long offline capture; functionality stayed non-blocking, but logging cadence deserves review when connectivity work resumes.
 - Serial-port note: opening/closing the COM port can auto-reset the board (CH340 DTR/RTS). In-session controlled resets were used for deterministic captures.
+
+## Sensor calibration (pending)
+
+The sensor thresholds in `ConfigDefaults.h` are PROVISIONAL. Physical calibration must be performed with the dispenser in its real operating position and the deposit filled, half-filled, and empty.
+
+**Procedure (when ready):**
+
+| Step | Action | Measure with `l` | Updates |
+|---|---|---|---|
+| 1 | Fill deposit completely | Record distance → `fullDist` | `ConfigDefaults.h` |
+| 2 | Reduce to low level (≈ 20–25 % remaining) | Record distance → `lowDist` | `ConfigDefaults.h` |
+| 3 | Empty deposit completely | Record distance → `emptyDist` | `ConfigDefaults.h` |
+| 4 | Note minimum possible distance (sensor face to full deposit surface) | Confirm `minValidDist` ≤ value | `ConfigDefaults.h` |
+| 5 | Note maximum useful distance (empty deposit + margin) | Confirm `maxValidDist` ≥ value | `ConfigDefaults.h` |
+
+Take 3–5 `l` readings per state and use the median as the reference value. After updating `ConfigDefaults.h`, recompile, reflash and verify that dispensing is blocked when empty and permitted when filled.
+
+**Current PROVISIONAL values** (from `ConfigDefaults.h`):
+
+| Parameter | Provisional | Status |
+|---|---|---|
+| `fullDist` | 3.0 cm | PROVISIONAL |
+| `lowDist` | 10.0 cm | PROVISIONAL |
+| `emptyDist` | 18.0 cm | PROVISIONAL |
+| `minValidDist` | 2.0 cm | PROVISIONAL |
+| `maxValidDist` | 25.0 cm | PROVISIONAL |
 
 ## Module structure
 
