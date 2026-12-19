@@ -1,0 +1,304 @@
+/* ============================================================================
+ * ANIMAL & COAT THEME PALETTES — BALANCED VISUAL INTENSITY
+ *
+ * Light, readable predominant canvas + organic coat accents + high-contrast
+ * actions. Semantic states in tokens.css are NEVER overridden here.
+ * ============================================================================ */
+
+/* Default fallback: Cat — Calico */
+:root,
+[data-coat-theme='cat-calico'] {
+  --color-bg: #fcf9f4;
+  --color-surface: #ffffff;
+  --color-surface-subtle: #f5ede1;
+  --color-surface-muted: #ede1cf;
+  --color-border: #e4d6c2;
+  --color-border-strong: #c9b59a;
+
+  --color-text: #221d1a;
+  --color-text-secondary: #584c43;
+  --color-text-muted: #6c6057;
+
+  --color-primary: #262220;
+  --color-primary-hover: #3b3532;
+  --color-on-primary: #fcf9f4;
+
+  --color-accent: #c86228;
+  --color-accent-soft: #fae5d3;
+  --color-accent-text: #7c3610;
+
+  --color-nav-active-bg: #fae5d3;
+  --color-nav-active-text: #7c3610;
+
+  /* Organic coat pattern spots (orange, charcoal, warm ivory) */
+  --spot-1: #e07b39;
+  --spot-2: #2b2623;
+  --spot-3: #e8cfa8;
+}
+
+/* Cat — Atigrado gris */
+[data-coat-theme='cat-gray-tabby'] {
+  --color-bg: #f5f6f8;
+  --color-surface: #ffffff;
+  --color-surface-subtle: #e9ecef;
+  --color-surface-muted: #dde2e7;
+  --color-border: #cfd6de;
+  --color-border-strong: #adb7c2;
+
+  --color-text: #1f2429;
+  --color-text-secondary: #49525c;
+  --color-text-muted: #5c6670;
+
+  --color-primary: #2c3238;
+  --color-primary-hover: #3f4750;
+  --color-on-primary: #f8f9fa;
+
+  --color-accent: #5e6a77;
+  --color-accent-soft: #dfe5ec;
+  --color-accent-text: #2c3540;
+
+  --color-nav-active-bg: #dfe5ec;
+  --color-nav-active-text: #222931;
+
+  /* Silver, medium gray, charcoal tabby stripes */
+  --spot-1: #9ba5b0;
+  --spot-2: #3c434b;
+  --spot-3: #cbd2d9;
+}
+
+/* Cat — Gris y blanco */
+[data-coat-theme='cat-gray-white'] {
+  --color-bg: #fafbfc;
+  --color-surface: #ffffff;
+  --color-surface-subtle: #f0f2f5;
+  --color-surface-muted: #e4e8ed;
+  --color-border: #d8dee6;
+  --color-border-strong: #b6c0cc;
+
+  --color-text: #1c2024;
+  --color-text-secondary: #4e5660;
+  --color-text-muted: #616a75;
+
+  --color-primary: #23272c;
+  --color-primary-hover: #363c43;
+  --color-on-primary: #ffffff;
+
+  --color-accent: #687380;
+  --color-accent-soft: #e6ebf0;
+  --color-accent-text: #2a313a;
+
+  --color-nav-active-bg: #e6ebf0;
+  --color-nav-active-text: #1e2329;
+
+  /* Light gray, medium gray, soft charcoal */
+  --spot-1: #b8c1cc;
+  --spot-2: #727c88;
+  --spot-3: #dce2e8;
+}
+
+/* Cat — Bicolor blanco y negro */
+[data-coat-theme='cat-bicolor'] {
+  --color-bg: #fbfbfb;
+  --color-surface: #ffffff;
+  --color-surface-subtle: #f1f2f3;
+  --color-surface-muted: #e5e7e9;
+  --color-border: #d7dadd;
+  --color-border-strong: #b0b5ba;
+
+  --color-text: #181a1c;
+  --color-text-secondary: #4a4f55;
+  --color-text-muted: #5d636a;
+
+  --color-primary: #1a1c1f;
+  --color-primary-hover: #32363b;
+  --color-on-primary: #ffffff;
+
+  --color-accent: #4c5259;
+  --color-accent-soft: #e7e9eb;
+  --color-accent-text: #1f2226;
+
+  --color-nav-active-bg: #e7e9eb;
+  --color-nav-active-text: #181a1c;
+
+  /* Crisp charcoal black + gentle mist gray */
+  --spot-1: #202327;
+  --spot-2: #8c9299;
+  --spot-3: #d9dde1;
+}
+
+/* Dog — Golden */
+[data-coat-theme='dog-golden'] {
+  --color-bg: #fcf9f1;
+  --color-surface: #ffffff;
+  --color-surface-subtle: #f5ecda;
+  --color-surface-muted: #ecdfc4;
+  --color-border: #e3d1ae;
+  --color-border-strong: #c8ae7d;
+
+  --color-text: #261c12;
+  --color-text-secondary: #5c4833;
+  --color-text-muted: #6e5942;
+
+  --color-primary: #5b3a1d;
+  --color-primary-hover: #704926;
+  --color-on-primary: #fdfaf3;
+
+  --color-accent: #b87a24;
+  --color-accent-soft: #f6e4bf;
+  --color-accent-text: #653f0c;
+
+  --color-nav-active-bg: #f6e4bf;
+  --color-nav-active-text: #5b3a1d;
+
+  /* Soft gold, honey, warm cream */
+  --spot-1: #d49b3d;
+  --spot-2: #8c5a27;
+  --spot-3: #ebd29b;
+}
+
+/* Dog — Labrador amarillo */
+[data-coat-theme='dog-yellow-lab'] {
+  --color-bg: #fdfbf4;
+  --color-surface: #ffffff;
+  --color-surface-subtle: #f5efe0;
+  --color-surface-muted: #ece3cc;
+  --color-border: #e2d5b5;
+  --color-border-strong: #c4b288;
+
+  --color-text: #251e15;
+  --color-text-secondary: #594c38;
+  --color-text-muted: #6c5e47;
+
+  --color-primary: #4f3920;
+  --color-primary-hover: #644a2b;
+  --color-on-primary: #fdfbf4;
+
+  --color-accent: #a67c2e;
+  --color-accent-soft: #f4e8c4;
+  --color-accent-text: #5c4314;
+
+  --color-nav-active-bg: #f4e8c4;
+  --color-nav-active-text: #4f3920;
+
+  /* Butter yellow, sand, warm dark brown */
+  --spot-1: #dfbf6e;
+  --spot-2: #755833;
+  --spot-3: #efe1b2;
+}
+
+/* Dog — Labrador chocolate */
+[data-coat-theme='dog-chocolate-lab'] {
+  --color-bg: #faf7f2;
+  --color-surface: #ffffff;
+  --color-surface-subtle: #efe7dc;
+  --color-surface-muted: #e5d8c8;
+  --color-border: #d9c8b4;
+  --color-border-strong: #b9a187;
+
+  --color-text: #241914;
+  --color-text-secondary: #5b4539;
+  --color-text-muted: #6d5549;
+
+  --color-primary: #472b1d;
+  --color-primary-hover: #5e3a28;
+  --color-on-primary: #faf7f2;
+
+  --color-accent: #825238;
+  --color-accent-soft: #ead9ca;
+  --color-accent-text: #4f2e1d;
+
+  --color-nav-active-bg: #ead9ca;
+  --color-nav-active-text: #472b1d;
+
+  /* Cocoa, warm beige, deep brown */
+  --spot-1: #966447;
+  --spot-2: #4a2d1f;
+  --spot-3: #dcc4ae;
+}
+
+/* Dog — Labrador negro */
+[data-coat-theme='dog-black-lab'] {
+  --color-bg: #f8f8f7;
+  --color-surface: #ffffff;
+  --color-surface-subtle: #ededeb;
+  --color-surface-muted: #e1e1df;
+  --color-border: #d2d3d1;
+  --color-border-strong: #aaaca9;
+
+  --color-text: #191b1d;
+  --color-text-secondary: #4a4e53;
+  --color-text-muted: #5d6166;
+
+  --color-primary: #1d2023;
+  --color-primary-hover: #32373c;
+  --color-on-primary: #f9f9f8;
+
+  --color-accent: #52575e;
+  --color-accent-soft: #e3e5e7;
+  --color-accent-text: #23262a;
+
+  --color-nav-active-bg: #e3e5e7;
+  --color-nav-active-text: #191b1d;
+
+  /* Smoke gray, dark slate, charcoal */
+  --spot-1: #6b7077;
+  --spot-2: #1f2226;
+  --spot-3: #c7cacd;
+}
+
+/* ============================================================================
+ * OPTIONAL MANUAL APPEARANCE TUNING (Non-destructive; never touches semantics)
+ * ============================================================================ */
+[data-spot-intensity='minimal'] {
+  --spot-opacity: 0.07;
+}
+
+[data-spot-intensity='balanced'] {
+  --spot-opacity: 0.16;
+}
+
+[data-spot-intensity='expressive'] {
+  --spot-opacity: 0.24;
+}
+
+[data-surface-tone='ivory'] {
+  --color-bg: #fcf9f3;
+}
+
+[data-surface-tone='neutral'] {
+  --color-bg: #f8f9fa;
+}
+
+[data-surface-tone='warm-sand'] {
+  --color-bg: #f8f3ea;
+}
+
+[data-action-tone='charcoal'] {
+  --color-primary: #222325;
+  --color-primary-hover: #383a3d;
+  --color-on-primary: #ffffff;
+}
+
+[data-action-tone='terracotta'] {
+  --color-primary: #9e471c;
+  --color-primary-hover: #833915;
+  --color-on-primary: #fffdf9;
+}
+
+[data-action-tone='honey-brown'] {
+  --color-primary: #5e3d1c;
+  --color-primary-hover: #744d26;
+  --color-on-primary: #fdfaf3;
+}
+
+[data-action-tone='cocoa'] {
+  --color-primary: #472b1d;
+  --color-primary-hover: #5f3a27;
+  --color-on-primary: #faf7f2;
+}
+
+[data-action-tone='slate'] {
+  --color-primary: #34404d;
+  --color-primary-hover: #465566;
+  --color-on-primary: #ffffff;
+}

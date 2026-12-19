@@ -1,0 +1,84 @@
+:root {
+  /* Typography */
+  --font-display: 'Fraunces', Georgia, 'Times New Roman', serif;
+  --font-sans: 'DM Sans', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+
+  /* Fluid Type Scale (mobile-first) */
+  --text-xs: 0.75rem;      /* 12px */
+  --text-sm: 0.875rem;     /* 14px */
+  --text-base: 1rem;       /* 16px */
+  --text-lg: 1.125rem;     /* 18px */
+  --text-xl: 1.375rem;     /* 22px */
+  --text-2xl: 1.75rem;     /* 28px */
+  --text-3xl: 2.125rem;    /* 34px */
+
+  /* Spacing Scale (4px rhythm) */
+  --space-1: 0.25rem;
+  --space-2: 0.5rem;
+  --space-3: 0.75rem;
+  --space-4: 1rem;
+  --space-5: 1.25rem;
+  --space-6: 1.5rem;
+  --space-8: 2rem;
+  --space-10: 2.5rem;
+  --space-12: 3rem;
+
+  /* Radii (organic, modern domestic feel) */
+  --radius-sm: 0.5rem;
+  --radius-md: 0.875rem;
+  --radius-lg: 1.25rem;
+  --radius-xl: 1.75rem;
+  --radius-pill: 9999px;
+
+  /* Elevation */
+  --shadow-xs: 0 1px 2px rgba(24, 21, 18, 0.05);
+  --shadow-sm: 0 2px 8px rgba(24, 21, 18, 0.06), 0 1px 2px rgba(24, 21, 18, 0.04);
+  --shadow-md: 0 8px 24px rgba(24, 21, 18, 0.08), 0 2px 6px rgba(24, 21, 18, 0.04);
+  --shadow-lg: 0 16px 40px rgba(24, 21, 18, 0.14);
+
+  /* Layout */
+  --mobile-nav-height: 4.5rem;
+  --sidebar-width: 16.5rem;
+  --content-max-width: 68rem;
+
+  /* Focus ring (WCAG 2.2 AA visible focus) */
+  --color-focus-ring: #1d4ed8;
+
+  /* ==========================================================================
+   * SEMANTIC STATES — INVARIANT ACROSS ALL ANIMAL & COAT THEMES
+   * Verified for WCAG 2.2 AA contrast (>= 4.5:1 text on bg)
+   * ========================================================================== */
+  --sem-success-bg: #ecfdf3;
+  --sem-success-border: #86efac;
+  --sem-success-text: #14532d;
+  --sem-success-dot: #15803d;
+
+  --sem-warning-bg: #fffbeb;
+  --sem-warning-border: #fcd34d;
+  --sem-warning-text: #78350f;
+  --sem-warning-dot: #d97706;
+
+  --sem-error-bg: #fef2f2;
+  --sem-error-border: #fca5a5;
+  --sem-error-text: #7f1d1d;
+  --sem-error-dot: #dc2626;
+
+  --sem-info-bg: #eff6ff;
+  --sem-info-border: #93c5fd;
+  --sem-info-text: #1e3a8a;
+  --sem-info-dot: #2563eb;
+
+  --sem-running-bg: #ecfeff;
+  --sem-running-border: #67e8f9;
+  --sem-running-text: #164e63;
+  --sem-running-dot: #0891b2;
+
+  --sem-unknown-bg: #f1f5f9;
+  --sem-unknown-border: #cbd5e1;
+  --sem-unknown-text: #334155;
+  --sem-unknown-dot: #64748b;
+
+  /* Decorative spot opacity (controlled by balanced intensity / manual option) */
+  --spot-opacity: 0.16;
+}
