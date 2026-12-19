@@ -17,4 +17,10 @@ public:
     bool loadOperationRecord(OperationRecord& rec); // false when absent
     bool updateOperationState(OperationState state) override;
     bool clearOperationRecord();
+
+    // Provisioned values written once by the `provision` tool build.
+    // Credentials never appear in firmware source or logs.
+    bool loadProvisionedWifi(char ssid[33], char password[65]);
+    bool loadBackendUrl(char url[129]);
+    bool loadDeviceCredentials(char deviceId[37], char apiKey[65]);
 };

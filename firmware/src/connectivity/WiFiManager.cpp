@@ -31,7 +31,14 @@ bool WiFiManager::isConnected() const {
 
 void WiFiManager::update() {
     if (!m_started) return;
-    if (isConnected()) return;
+    bool nowConnected = isConnected();
+    if (nowConnected && !m_wasConnected) {
+        Logger::logf(LogLevel::INFO, "WiFi", "connected; IP=%s", WiFi.localIP().toString().c_str());
+        m_wasConnected = true;
+    } else if (!nowConnected) {
+        m_wasConnected = false;
+    }
+    if (nowConnected) return;
     if ((unsigned long)(millis() - m_lastAttemptMs) < m_cfg.reconnectIntervalMs) return;
     Logger::log(LogLevel::INFO, "WiFi", "disconnected; retrying connection");
     connect();

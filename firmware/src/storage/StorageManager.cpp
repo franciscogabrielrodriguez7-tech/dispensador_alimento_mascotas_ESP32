@@ -150,4 +150,34 @@ bool StorageManager::clearOperationRecord() {
     return true;
 }
 
+namespace {
+// Reads one provisioned string into a fixed buffer (NUL-terminated, truncated).
+bool readProvisioned(const char* ns, const char* key, char* out, size_t outLen) {
+    Preferences p;
+    if (!p.begin(ns, true)) return false;
+    String v = p.getString(key, String(""));
+    p.end();
+    if (v.length() == 0) return false;
+    strncpy(out, v.c_str(), outLen - 1);
+    out[outLen - 1] = '\0';
+    return true;
+}
+}
+
+bool StorageManager::loadProvisionedWifi(char ssid[33], char password[65]) {
+    bool ssidOk = readProvisioned("wifi_prov", "ssid", ssid, 33);
+    bool passOk = readProvisioned("wifi_prov", "password", password, 65);
+    return ssidOk && passOk;
+}
+
+bool StorageManager::loadBackendUrl(char url[129]) {
+    return readProvisioned("backend", "url", url, 129);
+}
+
+bool StorageManager::loadDeviceCredentials(char deviceId[37], char apiKey[65]) {
+    bool idOk  = readProvisioned("device_cred", "device_id", deviceId, 37);
+    bool keyOk = readProvisioned("device_cred", "api_key", apiKey, 65);
+    return idOk && keyOk;
+}
+
 #endif // ARDUINO/ESP32 build

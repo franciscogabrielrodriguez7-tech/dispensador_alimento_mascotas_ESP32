@@ -131,7 +131,24 @@ void setup() {
 
     // Connectivity starts after the local system is fully operational, so a
     // network failure can never block local behaviour (spec Req 9.3).
-    wifi.init(configMgr.getConfig().connectivity);
+    // Provisioned credentials (written once by the `provision` tool) override
+    // the empty defaults so the device actually joins the local network.
+    {
+        ConnectivityConfig conn = configMgr.getConfig().connectivity;
+        char ssid[33] = {0};
+        char password[65] = {0};
+        if (storage.loadProvisionedWifi(ssid, password)) {
+            strncpy(conn.ssid, ssid, sizeof(conn.ssid) - 1);
+            strncpy(conn.password, password, sizeof(conn.password) - 1);
+            conn.ssid[sizeof(conn.ssid) - 1] = '\0';
+            conn.password[sizeof(conn.password) - 1] = '\0';
+            Logger::logf(LogLevel::INFO, "Main",
+                         "Wi-Fi credentials loaded from provisioning (SSID '%s'); connecting", ssid);
+        } else {
+            Logger::log(LogLevel::INFO, "Main", "no provisioned Wi-Fi credentials found; staying offline");
+        }
+        wifi.init(conn);
+    }
 
     controller.init(servo, sensor, rtc, configMgr, storage, &clockMillis);
 

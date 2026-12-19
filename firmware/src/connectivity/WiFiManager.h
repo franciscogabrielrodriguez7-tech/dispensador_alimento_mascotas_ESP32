@@ -15,4 +15,5 @@ private:
     ConnectivityConfig m_cfg{};
     unsigned long m_lastAttemptMs = 0;
     bool m_started = false;
+    bool m_wasConnected = false;
 };
