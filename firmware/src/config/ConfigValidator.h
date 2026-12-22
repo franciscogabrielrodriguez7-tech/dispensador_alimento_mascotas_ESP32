@@ -43,6 +43,11 @@ public:
         size_t pwdLen  = 0; while (c.password[pwdLen] && pwdLen < sizeof(c.password)) ++pwdLen;
         if (ssidLen >= sizeof(c.ssid))     { rejectLen("connectivity.ssid length", ssidLen); ok = false; }
         if (pwdLen  >= sizeof(c.password)) { rejectLen("connectivity.password length", pwdLen);  ok = false; }
+        ok &= rangeOk(c.reconnectIntervalMs,    5000, 300000, "connectivity.reconnectInterval");
+        ok &= rangeOk(c.statusReportIntervalMs, 10000, 3600000, "connectivity.statusReportInterval");
+        ok &= rangeOk(c.configPollIntervalMs,   10000, 3600000, "connectivity.configPollInterval");
+        ok &= rangeOk(c.orderPollIntervalMs,     1000, 60000,   "connectivity.orderPollInterval");
+        ok &= rangeOk(c.schedulePollIntervalMs, 30000, 3600000, "connectivity.schedulePollInterval");
 
         if (!ok) {
             Logger::log(LogLevel::WARN, "ConfigValidator", "configuration rejected; falling back to defaults");

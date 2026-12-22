@@ -16,6 +16,7 @@ public:
     uint32_t epoch() const override;              // 0 when unavailable
     bool isHalted() const { return m_halted; }
     bool setDateTime(int year, int month, int day, int hour, int minute, int second);
+    bool formatDateTime(char out[24]);   // "YYYY-MM-DDThh:mm:ss", false if RTC invalid
 
 private:
     bool m_available = false;

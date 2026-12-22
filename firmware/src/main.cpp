@@ -10,7 +10,12 @@
 #include "hardware/SensorDriver.h"
 #include "hardware/RTCDriver.h"
 #include "connectivity/WiFiManager.h"
+#include "connectivity/ApiClient.h"
 #include "core/DispenserController.h"
+
+#ifndef NATIVE_ENV
+#include <WiFiClient.h>
+#endif
 
 #include <esp_system.h>
 
@@ -23,6 +28,7 @@ SensorDriver       sensor;
 RTCDriver          rtc;
 WiFiManager        wifi;
 DispenserController controller;
+ApiClient            api;
 DiagnosticReport   g_report{};
 unsigned long      g_lastHeartbeatMs = 0;
 
@@ -32,7 +38,7 @@ void printHelp() {
         "\n  d : request a manual dispensing cycle"
         "\n  l : read food level once (sensor)"
         "\n  r : reprint the startup diagnostic summary"
-        "\n  t : set the DS1302 RTC to the firmware build date/time"
+        "\n  u : TCP probe + update backend URL in NVS (then restart)"
         "\n  p : write a PENDING operation record (power-cut recovery test)"
         "\n  x : clear the stored operation record"
         "\n  h : this help"));
@@ -63,6 +69,36 @@ void handleSerial() {
     while (Serial.available() > 0) {
         char c = (char)Serial.read();
         switch (c) {
+        case 'u': {
+            // TCP probe + URL update
+            Serial.print("[dispenser] Testing TCP 192.168.1.3:8000 ... ");
+            WiFiClient tc;
+            tc.setTimeout(5000);
+            bool tcpOk = tc.connect("192.168.1.3", 8000);
+            tc.stop();
+            Logger::logf(LogLevel::INFO, "Main", "TCP probe 192.168.1.3:8000 -> %s",
+                         tcpOk ? "CONNECTED OK" : "FAILED (firewall/routing?)");
+            if (!tcpOk) {
+                Logger::log(LogLevel::WARN, "Main", "Cannot reach backend over TCP; check Windows Firewall on interface 'Wi-Fi 2' for port 8000");
+                break;
+            }
+            Serial.print("[dispenser] Enter new backend URL then press Enter: ");
+            char newUrl[129]; int idx = 0;
+            unsigned long t0 = millis();
+            while (millis() - t0 < 15000UL && idx < 128) {
+                if (Serial.available()) {
+                    char c = (char)Serial.read();
+                    if (c == '\n' || c == '\r') break;
+                    newUrl[idx++] = c;
+                }
+            }
+            newUrl[idx] = '\0';
+            if (idx > 0) {
+                storage.updateBackendUrl(newUrl);
+                Logger::logf(LogLevel::INFO, "Main", "backend URL updated to: %s — restart to apply", newUrl);
+            }
+            break;
+        }
         case 'd': {
             bool accepted = controller.requestDispense();
             Logger::logf(LogLevel::INFO, "Main", "manual dispense %s", accepted ? "accepted" : "rejected");
@@ -151,6 +187,7 @@ void setup() {
     }
 
     controller.init(servo, sensor, rtc, configMgr, storage, &clockMillis);
+    api.init(storage, configMgr, wifi, servo, sensor, rtc, controller, g_report);
 
     printHelp();
     g_lastHeartbeatMs = millis();
@@ -159,6 +196,7 @@ void setup() {
 void loop() {
     controller.update();
     wifi.update();
+    api.update();
     handleSerial();
     heartbeat();
 }

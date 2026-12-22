@@ -48,6 +48,15 @@ uint32_t RTCDriver::epoch() const {
     return (uint32_t)(days * 86400L + dt.hour * 3600L + dt.minute * 60L + dt.second);
 }
 
+bool RTCDriver::formatDateTime(char out[24]) {
+    if (!m_available) return false;
+    Ds1302::DateTime dt{};
+    rtc.getDateTime(&dt);
+    snprintf(out, 24, "20%02d-%02d-%02dT%02d:%02d:%02d",
+             dt.year, dt.month, dt.day, dt.hour, dt.minute, dt.second);
+    return true;
+}
+
 bool RTCDriver::setDateTime(int year, int month, int day, int hour, int minute, int second) {
     if (!RtcLogic::yearPlausible(year)) {
         Logger::logf(LogLevel::WARN, "RTC", "setDateTime rejected year=%d", year);

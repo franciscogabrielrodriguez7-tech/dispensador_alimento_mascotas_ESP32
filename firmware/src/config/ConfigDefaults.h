@@ -34,6 +34,10 @@ constexpr SystemConfig DEFAULT_CONFIG = {
     {
         /* ssid   */ "",              // provisioned into NVS, never in code
         /* passwd */ "",              // provisioned into NVS, never in code
-        /* reconnectIntervalMs */ 15000u
+        /* reconnectIntervalMs */ 15000u,
+        /* statusReportIntervalMs*/ 30000u,
+        /* configPollIntervalMs  */ 60000u,
+        /* orderPollIntervalMs   */ 10000u,
+        /* schedulePollIntervalMs*/ 300000u
     }
 };

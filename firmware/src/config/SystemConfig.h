@@ -35,6 +35,10 @@ struct ConnectivityConfig {
     char ssid[33];
     char password[65];
     uint32_t reconnectIntervalMs;
+    uint32_t statusReportIntervalMs;
+    uint32_t configPollIntervalMs;
+    uint32_t orderPollIntervalMs;
+    uint32_t schedulePollIntervalMs;
 };
 
 struct SystemConfig {

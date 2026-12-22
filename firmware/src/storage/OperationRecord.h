@@ -14,6 +14,8 @@ struct OperationRecord {
     float    requestedDuration; // seconds the servo was commanded open
     uint32_t startEpoch;         // RTC epoch, 0 when RTC unavailable
     uint8_t  resetReason;        // esp_reset_reason() captured at boot
+    char     apiOrderId[37];     // backend orderId when the cycle came from the API ('' for local)
+    bool     reported;           // true once the result was acknowledged by the backend
 };
 
 // Pure, host-testable transition rules. Terminal states never regress to

@@ -1,18 +1,11 @@
 /*
  * One-time NVS provisioning tool (built only by the `provision` PlatformIO env).
  *
- * Purpose: store Wi-Fi credentials, the backend base URL and the device API
- * key into NVS so the main firmware can join the network and authenticate.
- *
  * Usage:
  *   1. Fill the credential block below with real values (locally; never commit).
  *   2. pio run -e provision -t upload
  *   3. Open serial monitor (115200) and wait for "Provisioning complete."
  *   4. Reflash the main firmware: pio run -e esp32dev -t upload
- *
- * Rule-15 exception (documented): this tool includes <Preferences.h> directly
- * because it runs as a standalone build outside the modular firmware; the main
- * firmware keeps StorageManager as the sole Preferences user.
  *
  * NVS layout written here (consumed by the main firmware):
  *   wifi_prov:   ssid, password

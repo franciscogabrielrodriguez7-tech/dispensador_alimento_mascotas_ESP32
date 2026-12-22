@@ -23,4 +23,12 @@ public:
     bool loadProvisionedWifi(char ssid[33], char password[65]);
     bool loadBackendUrl(char url[129]);
     bool loadDeviceCredentials(char deviceId[37], char apiKey[65]);
+
+    // Synchronisation state (config version + schedule list mirrored from backend)
+    bool saveConfigVersion(uint32_t version);
+    bool loadConfigVersion(uint32_t& version);
+    bool saveScheduleSync(uint32_t version, const char* json);
+    bool loadScheduleSync(uint32_t& version, char json[1025]);
+    bool markOperationReported(const char* apiOrderId);
+    bool updateBackendUrl(const char* url);  // used by serial 'u' command only
 };

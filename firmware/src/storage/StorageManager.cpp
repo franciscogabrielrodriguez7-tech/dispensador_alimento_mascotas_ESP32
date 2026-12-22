@@ -4,6 +4,7 @@
 #ifndef NATIVE_ENV // ------------------------------------------------ Arduino/ESP32 build only
 
 #include <Preferences.h>
+#include <string.h>
 
 namespace {
 constexpr const char* NS_CONFIG  = "dispenser";
@@ -64,6 +65,10 @@ bool StorageManager::saveConfig(const SystemConfig& cfg) {
     n += p.putBytes("cn_ss", cfg.connectivity.ssid, sizeof(cfg.connectivity.ssid));
     n += p.putBytes("cn_pw", cfg.connectivity.password, sizeof(cfg.connectivity.password));
     n += p.putUInt("cn_ri", cfg.connectivity.reconnectIntervalMs);
+    n += p.putUInt("cn_sr", cfg.connectivity.statusReportIntervalMs);
+    n += p.putUInt("cn_cp", cfg.connectivity.configPollIntervalMs);
+    n += p.putUInt("cn_op", cfg.connectivity.orderPollIntervalMs);
+    n += p.putUInt("cn_sp", cfg.connectivity.schedulePollIntervalMs);
     p.end();
 
     if (n == 0) { Logger::logf(LogLevel::ERROR, "Storage", "config write failed namespace=%s", NS_CONFIG); return false; }
@@ -102,7 +107,11 @@ bool StorageManager::loadConfig(SystemConfig& cfg) {
 
     p.getBytes("cn_ss", cfg.connectivity.ssid, sizeof(cfg.connectivity.ssid));
     p.getBytes("cn_pw", cfg.connectivity.password, sizeof(cfg.connectivity.password));
-    cfg.connectivity.reconnectIntervalMs = p.getUInt("cn_ri", cfg.connectivity.reconnectIntervalMs);
+    cfg.connectivity.reconnectIntervalMs    = p.getUInt("cn_ri", cfg.connectivity.reconnectIntervalMs);
+    cfg.connectivity.statusReportIntervalMs = p.getUInt("cn_sr", cfg.connectivity.statusReportIntervalMs);
+    cfg.connectivity.configPollIntervalMs   = p.getUInt("cn_cp", cfg.connectivity.configPollIntervalMs);
+    cfg.connectivity.orderPollIntervalMs     = p.getUInt("cn_op", cfg.connectivity.orderPollIntervalMs);
+    cfg.connectivity.schedulePollIntervalMs = p.getUInt("cn_sp", cfg.connectivity.schedulePollIntervalMs);
     p.end();
     return true;
 }
@@ -178,6 +187,58 @@ bool StorageManager::loadDeviceCredentials(char deviceId[37], char apiKey[65]) {
     bool idOk  = readProvisioned("device_cred", "device_id", deviceId, 37);
     bool keyOk = readProvisioned("device_cred", "api_key", apiKey, 65);
     return idOk && keyOk;
+}
+
+bool StorageManager::saveConfigVersion(uint32_t version) {
+    Preferences p;
+    if (!p.begin("sync_state", false)) return false;
+    p.putUInt("cfg_ver", version);
+    p.end();
+    return true;
+}
+
+bool StorageManager::loadConfigVersion(uint32_t& version) {
+    Preferences p;
+    if (!p.begin("sync_state", true)) { version = 0; return false; }
+    version = p.getUInt("cfg_ver", 0);
+    p.end();
+    return true;
+}
+
+bool StorageManager::saveScheduleSync(uint32_t version, const char* json) {
+    Preferences p;
+    if (!p.begin("sched", false)) return false;
+    p.putUInt("ver", version);
+    p.putString("json", json);
+    p.end();
+    return true;
+}
+
+bool StorageManager::loadScheduleSync(uint32_t& version, char json[1025]) {
+    Preferences p;
+    if (!p.begin("sched", true)) { version = 0; json[0] = '\0'; return false; }
+    version = p.getUInt("ver", 0);
+    String v = p.getString("json", String(""));
+    p.end();
+    strncpy(json, v.c_str(), 1024);
+    json[1024] = '\0';
+    return version > 0;
+}
+
+bool StorageManager::markOperationReported(const char* apiOrderId) {
+    OperationRecord rec;
+    if (!loadOperationRecord(rec)) return false;
+    if (apiOrderId == nullptr || strcmp(rec.apiOrderId, apiOrderId) != 0) return false;
+    rec.reported = true;
+    return saveOperationRecord(rec);
+}
+
+bool StorageManager::updateBackendUrl(const char* url) {
+    Preferences p;
+    if (!p.begin("backend", false)) return false;
+    p.putString("url", url);
+    p.end();
+    return true;
 }
 
 #endif // ARDUINO/ESP32 build
