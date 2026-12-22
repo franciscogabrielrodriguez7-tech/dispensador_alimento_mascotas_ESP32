@@ -25,6 +25,10 @@ def _normalise(url: str) -> str:
     for prefix in ("postgresql://", "postgres://"):
         if url.startswith(prefix):
             return url.replace(prefix, "postgresql+psycopg2://", 1)
+    # Add sslmode=require for Supabase pooler if not already present
+    if "psycopg2" in url and "sslmode" not in url and "supabase" in url:
+        sep = "&" if "?" in url else "?"
+        url = url + sep + "sslmode=require"
     return url
 
 
