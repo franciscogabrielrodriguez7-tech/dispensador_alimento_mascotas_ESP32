@@ -7,6 +7,11 @@ import {
   useState,
   type ReactNode,
 } from 'react';
+import {
+  clearTabSession,
+  loadTabSession,
+  saveTabSession,
+} from '@/services/api/sessionCache';
 import type { LoginRequest, User } from '@/types/api';
 import { useApi } from './ApiProvider';
 
@@ -28,31 +33,29 @@ export interface AuthProviderProps {
 
 export function AuthProvider({ children }: AuthProviderProps) {
   const api = useApi();
-  const [status, setStatus] = useState<AuthStatus>(() =>
-    api.getAccessToken() ? 'checking' : api.mode === 'http' ? 'checking' : 'unauthenticated'
-  );
+  const [status, setStatus] = useState<AuthStatus>(() => {
+    if (api.getAccessToken()) return 'checking';
+    if (loadTabSession(api.mode)) return 'checking';
+    return api.mode === 'http' ? 'checking' : 'unauthenticated';
+  });
   const [user, setUser] = useState<User | null>(null);
 
   useEffect(() => {
     let cancelled = false;
 
     async function bootstrapSession() {
-      if (api.getAccessToken()) {
-        try {
-          const me = await api.getCurrentUser();
-          if (!cancelled) {
-            setUser(me);
-            setStatus('authenticated');
-          }
-          return;
-        } catch {
-          api.setAccessToken(null);
+      // 1. Try existing in-memory token or tab-scoped session (preserves route on F5)
+      let candidateToken = api.getAccessToken();
+      if (!candidateToken) {
+        const cached = loadTabSession(api.mode);
+        if (cached) {
+          candidateToken = cached.accessToken;
+          api.setAccessToken(candidateToken);
         }
       }
 
-      if (api.mode === 'http') {
+      if (candidateToken) {
         try {
-          await api.refreshSession();
           const me = await api.getCurrentUser();
           if (!cancelled) {
             setUser(me);
@@ -61,6 +64,24 @@ export function AuthProvider({ children }: AuthProviderProps) {
           return;
         } catch {
           api.setAccessToken(null);
+          clearTabSession();
+        }
+      }
+
+      // 2. Fall back to HttpOnly refresh cookie when talking to real backend
+      if (api.mode === 'http') {
+        try {
+          const refreshed = await api.refreshSession();
+          saveTabSession(refreshed.accessToken, refreshed.expiresIn, api.mode);
+          const me = await api.getCurrentUser();
+          if (!cancelled) {
+            setUser(me);
+            setStatus('authenticated');
+          }
+          return;
+        } catch {
+          api.setAccessToken(null);
+          clearTabSession();
         }
       }
 
@@ -81,7 +102,8 @@ export function AuthProvider({ children }: AuthProviderProps) {
 
   const login = useCallback(
     async (payload: LoginRequest) => {
-      await api.login(payload);
+      const authRes = await api.login(payload);
+      saveTabSession(authRes.accessToken, authRes.expiresIn, api.mode);
       const me = await api.getCurrentUser();
       setUser(me);
       setStatus('authenticated');
@@ -93,6 +115,7 @@ export function AuthProvider({ children }: AuthProviderProps) {
     try {
       await api.logout();
     } finally {
+      clearTabSession();
       setUser(null);
       setStatus('unauthenticated');
     }

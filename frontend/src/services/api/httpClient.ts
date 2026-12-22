@@ -2,6 +2,7 @@ import type { ZodType } from 'zod';
 import type { ApiWireCase } from '@/config/env';
 import { loginResponseSchema } from '@/schemas/apiSchemas';
 import { ApiError, parseApiErrorResponse } from './errors';
+import { saveTabSession } from './sessionCache';
 import { keysToCamel, keysToSnake } from './wireCodec';
 
 export interface RequestOptions {
@@ -180,6 +181,7 @@ export class HttpClient {
           return null;
         }
         this.accessToken = parsed.data.accessToken;
+        saveTabSession(parsed.data.accessToken, parsed.data.expiresIn, 'http');
         return this.accessToken;
       } catch {
         return null;

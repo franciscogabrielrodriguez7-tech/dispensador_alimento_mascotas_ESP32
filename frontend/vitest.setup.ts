@@ -2,14 +2,9 @@ import '@testing-library/jest-dom/vitest';
 import { cleanup } from '@testing-library/react';
 import { afterEach } from 'vitest';
 
-// Node.js 25 exposes a stub global localStorage without Storage methods unless
-// --localstorage-file is configured; ensure a spec-compliant in-memory Storage in jsdom.
-if (
-  typeof window !== 'undefined' &&
-  typeof window.localStorage?.clear !== 'function'
-) {
+function createMemoryStorage(): Storage {
   const store = new Map<string, string>();
-  const memoryStorage: Storage = {
+  return {
     get length() {
       return store.size;
     },
@@ -29,16 +24,38 @@ if (
       store.set(key, String(value));
     },
   };
-  Object.defineProperty(window, 'localStorage', {
-    value: memoryStorage,
-    configurable: true,
-    writable: true,
-  });
-  Object.defineProperty(globalThis, 'localStorage', {
-    value: memoryStorage,
-    configurable: true,
-    writable: true,
-  });
+}
+
+// Node.js 25 exposes a stub global localStorage/sessionStorage without Storage
+// methods unless configured; ensure spec-compliant in-memory Storage in jsdom.
+if (typeof window !== 'undefined') {
+  if (typeof window.localStorage?.clear !== 'function') {
+    const ls = createMemoryStorage();
+    Object.defineProperty(window, 'localStorage', {
+      value: ls,
+      configurable: true,
+      writable: true,
+    });
+    Object.defineProperty(globalThis, 'localStorage', {
+      value: ls,
+      configurable: true,
+      writable: true,
+    });
+  }
+
+  if (typeof window.sessionStorage?.clear !== 'function') {
+    const ss = createMemoryStorage();
+    Object.defineProperty(window, 'sessionStorage', {
+      value: ss,
+      configurable: true,
+      writable: true,
+    });
+    Object.defineProperty(globalThis, 'sessionStorage', {
+      value: ss,
+      configurable: true,
+      writable: true,
+    });
+  }
 }
 
 afterEach(() => {

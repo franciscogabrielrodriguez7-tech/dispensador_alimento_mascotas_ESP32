@@ -1,4 +1,4 @@
-import { Navigate, Route, Routes } from 'react-router-dom';
+import { Navigate, Route, Routes, useLocation } from 'react-router-dom';
 import { useAuth } from '@/app/providers/AuthProvider';
 import { AppShell } from '@/components/AppShell';
 import { CardSkeleton } from '@/components/Skeleton';
@@ -10,8 +10,28 @@ import { HistoryPage } from '@/features/history/HistoryPage';
 import { SchedulesPage } from '@/features/schedules/SchedulesPage';
 import { SettingsPage } from '@/features/settings/SettingsPage';
 
+function getSafeReturnPath(state: unknown): string {
+  if (
+    typeof state === 'object' &&
+    state !== null &&
+    'from' in state &&
+    typeof (state as { from?: unknown }).from === 'string'
+  ) {
+    const candidate = (state as { from: string }).from;
+    if (
+      candidate.startsWith('/') &&
+      !candidate.startsWith('//') &&
+      candidate !== '/login'
+    ) {
+      return candidate;
+    }
+  }
+  return '/';
+}
+
 function RequireAuth({ children }: { children: React.ReactNode }) {
   const { status } = useAuth();
+  const location = useLocation();
 
   if (status === 'checking') {
     return (
@@ -23,7 +43,8 @@ function RequireAuth({ children }: { children: React.ReactNode }) {
   }
 
   if (status === 'unauthenticated') {
-    return <Navigate to="/login" replace />;
+    const from = `${location.pathname}${location.search}${location.hash}`;
+    return <Navigate to="/login" state={{ from }} replace />;
   }
 
   return <>{children}</>;
@@ -31,9 +52,20 @@ function RequireAuth({ children }: { children: React.ReactNode }) {
 
 function PublicOnly({ children }: { children: React.ReactNode }) {
   const { status } = useAuth();
-  if (status === 'authenticated') {
-    return <Navigate to="/" replace />;
+  const location = useLocation();
+
+  if (status === 'checking') {
+    return (
+      <main className="app-main" aria-busy="true">
+        <CardSkeleton />
+      </main>
+    );
   }
+
+  if (status === 'authenticated') {
+    return <Navigate to={getSafeReturnPath(location.state)} replace />;
+  }
+
   return <>{children}</>;
 }
 

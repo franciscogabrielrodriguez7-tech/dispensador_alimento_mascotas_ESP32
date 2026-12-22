@@ -28,11 +28,24 @@ export interface DeviceProviderProps {
   children: ReactNode;
 }
 
+const SELECTED_DEVICE_STORAGE_KEY = 'dispenser_selected_device_v1';
+
+function loadSelectedDeviceId(): string | null {
+  if (typeof window === 'undefined') return null;
+  try {
+    return window.sessionStorage.getItem(SELECTED_DEVICE_STORAGE_KEY);
+  } catch {
+    return null;
+  }
+}
+
 export function DeviceProvider({ children }: DeviceProviderProps) {
   const api = useApi();
   const { status } = useAuth();
   const [devices, setDevices] = useState<Device[]>([]);
-  const [selectedDeviceId, setSelectedDeviceId] = useState<string | null>(null);
+  const [selectedDeviceId, setSelectedDeviceId] = useState<string | null>(
+    loadSelectedDeviceId
+  );
   const [loading, setLoading] = useState<boolean>(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -73,6 +86,11 @@ export function DeviceProvider({ children }: DeviceProviderProps) {
 
   const selectDevice = useCallback((deviceId: string) => {
     setSelectedDeviceId(deviceId);
+    try {
+      window.sessionStorage.setItem(SELECTED_DEVICE_STORAGE_KEY, deviceId);
+    } catch {
+      // Ignore storage errors
+    }
   }, []);
 
   const value = useMemo<DeviceContextValue>(

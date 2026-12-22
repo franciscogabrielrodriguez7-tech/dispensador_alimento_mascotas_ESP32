@@ -1,5 +1,5 @@
 import { useState, type FormEvent } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useLocation, useNavigate } from 'react-router-dom';
 import { useApi } from '@/app/providers/ApiProvider';
 import { useAuth } from '@/app/providers/AuthProvider';
 import loginEditorialPets from '@/assets/login-editorial-pets.jpg';
@@ -9,10 +9,30 @@ import { Input } from '@/components/Input';
 import { loginRequestSchema } from '@/schemas/apiSchemas';
 import { toSafeUserMessage } from '@/services/api/errors';
 
+function resolveReturnPath(state: unknown): string {
+  if (
+    typeof state === 'object' &&
+    state !== null &&
+    'from' in state &&
+    typeof (state as { from?: unknown }).from === 'string'
+  ) {
+    const candidate = (state as { from: string }).from;
+    if (
+      candidate.startsWith('/') &&
+      !candidate.startsWith('//') &&
+      candidate !== '/login'
+    ) {
+      return candidate;
+    }
+  }
+  return '/';
+}
+
 export function LoginPage() {
   const api = useApi();
   const { login } = useAuth();
   const navigate = useNavigate();
+  const location = useLocation();
 
   const [email, setEmail] = useState(
     api.mode === 'mock' ? 'familia@hogar.test' : ''
@@ -49,7 +69,7 @@ export function LoginPage() {
     try {
       await login(validation.data);
       setPassword('');
-      navigate('/', { replace: true });
+      navigate(resolveReturnPath(location.state), { replace: true });
     } catch (err) {
       setFormError(toSafeUserMessage(err));
     } finally {

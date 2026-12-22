@@ -1,11 +1,13 @@
 import { screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it } from 'vitest';
+import { saveTabSession } from '@/services/api/sessionCache';
 import { renderApp } from '@/test/testUtils';
 
 describe('Authentication, login form validation and navigation', () => {
   beforeEach(() => {
     window.localStorage.clear();
+    window.sessionStorage.clear();
   });
 
   it('redirects unauthenticated users to /login with editorial illustration and validates inputs', async () => {
@@ -56,6 +58,36 @@ describe('Authentication, login form validation and navigation', () => {
     // Verify no access token is stored in localStorage
     const allStorageValues = Object.values(window.localStorage).join(' ');
     expect(allStorageValues).not.toContain('mock-jwt-');
+  });
+
+  it('stays on the exact route after page reload when a valid tab session exists', async () => {
+    saveTabSession('mock-jwt-persisted-tab', 900, 'mock');
+
+    // Simulate full reload directly on /schedules with fresh in-memory API instance
+    renderApp({ initialEntries: ['/schedules'], authenticated: false });
+
+    expect(
+      await screen.findByRole('heading', { name: /Horarios programados/i })
+    ).toBeInTheDocument();
+    expect(
+      screen.queryByRole('heading', { name: /Iniciar sesión/i })
+    ).not.toBeInTheDocument();
+  });
+
+  it('returns to the originally requested protected route after logging in', async () => {
+    const user = userEvent.setup();
+    renderApp({ initialEntries: ['/feeding'], authenticated: false });
+
+    expect(
+      await screen.findByRole('heading', { name: /Iniciar sesión/i })
+    ).toBeInTheDocument();
+
+    await user.type(screen.getByLabelText(/Contraseña/i), 'clave-segura-2026');
+    await user.click(screen.getByRole('button', { name: /Entrar/i }));
+
+    expect(
+      await screen.findByRole('heading', { name: /Alimentación manual/i })
+    ).toBeInTheDocument();
   });
 
   it('navigates cleanly across dashboard, schedules, history and settings', async () => {
