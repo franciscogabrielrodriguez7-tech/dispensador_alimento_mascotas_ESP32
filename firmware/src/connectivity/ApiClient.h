@@ -53,9 +53,10 @@ private:
     const DiagnosticReport* m_report = nullptr;
 
     char m_baseUrl[129] = {0};
-    char m_host[64]     = {0};  // parsed from m_baseUrl
-    char m_basePath[64] = {0};  // parsed from m_baseUrl
-    uint16_t m_port     = 80;   // parsed from m_baseUrl
+    char m_host[64]     = {0};
+    char m_basePath[64] = {0};
+    uint16_t m_port     = 80;
+    bool m_isHttps      = false;
     char m_deviceId[37] = {0};
     char m_apiKey[65] = {0};
     char m_token[512] = {0};

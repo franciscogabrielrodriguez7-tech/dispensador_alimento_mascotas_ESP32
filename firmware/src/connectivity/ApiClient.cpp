@@ -18,13 +18,18 @@
 #include <Arduino.h>
 #include <WiFi.h>
 #include <WiFiClient.h>
-#include <HTTPClient.h>
+#include <WiFiClientSecure.h>
 #include <ArduinoJson.h>
 #include <esp_system.h>
 #include <string.h>
 #include <stdio.h>
 
-static bool parseUrl(const char* u, char host[64], uint16_t& port, char basePath[64]) {
+// ---------------------------------------------------------------------------
+// URL parser — detects https:// and sets port defaults accordingly
+// ---------------------------------------------------------------------------
+static bool parseUrl(const char* u, char host[64], uint16_t& port,
+                     char basePath[64], bool& isHttps) {
+    isHttps = strncmp(u, "https://", 8) == 0;
     const char* a = strstr(u, "://"); if (!a) return false; a += 3;
     const char* pc = strchr(a, ':'), *ps = strchr(a, '/');
     if (pc && ps && pc < ps) {
@@ -35,15 +40,18 @@ static bool parseUrl(const char* u, char host[64], uint16_t& port, char basePath
     } else if (ps) {
         size_t n = ps - a; if (n >= 64) return false;
         strncpy(host, a, n); host[n] = '\0';
-        port = 80;
+        port = isHttps ? 443 : 80;
         strncpy(basePath, ps, 63); basePath[63] = '\0';
     } else {
         strncpy(host, a, 63); host[63] = '\0';
-        port = 80; basePath[0] = '\0';
+        port = isHttps ? 443 : 80; basePath[0] = '\0';
     }
     return true;
 }
 
+// ---------------------------------------------------------------------------
+// init
+// ---------------------------------------------------------------------------
 bool ApiClient::init(StorageManager& storage, ConfigManager& cfgMgr, WiFiManager& wifi,
                      ServoDriver& servo, SensorDriver& sensor, RTCDriver& rtc,
                      DispenserController& controller, const DiagnosticReport& report) {
@@ -59,15 +67,18 @@ bool ApiClient::init(StorageManager& storage, ConfigManager& cfgMgr, WiFiManager
         Logger::log(LogLevel::WARN,"Api","provisioning incomplete; API sync disabled");
         return false;
     }
-    if (!parseUrl(m_baseUrl,m_host,m_port,m_basePath)) {
+    if (!parseUrl(m_baseUrl, m_host, m_port, m_basePath, m_isHttps)) {
         Logger::logf(LogLevel::ERROR,"Api","cannot parse URL: %s",m_baseUrl);
         return false;
     }
-    Logger::logf(LogLevel::INFO,"Api","client ready: %s host=%s port=%u devId=%.8s...",
-                 m_baseUrl,m_host,m_port,m_deviceId);
+    Logger::logf(LogLevel::INFO,"Api","client ready: %s host=%s port=%u https=%d devId=%.8s...",
+                 m_baseUrl, m_host, m_port, m_isHttps?1:0, m_deviceId);
     return true;
 }
 
+// ---------------------------------------------------------------------------
+// Token exchange
+// ---------------------------------------------------------------------------
 bool ApiClient::ensureToken() {
     if (m_tokenValid&&(millis()-m_tokenAt)<55u*60u*1000u) return true;
     if (!m_wifi->isConnected()) return false;
@@ -90,89 +101,114 @@ bool ApiClient::ensureToken() {
     return true;
 }
 
+// ---------------------------------------------------------------------------
+// HTTP/HTTPS raw transport
+// ---------------------------------------------------------------------------
 int ApiClient::httpJson(const char* method, const char* path, const char* body,
                         char* resp, size_t respLen) {
     char uri[192];
     snprintf(uri, sizeof(uri), "%s%s", m_basePath, path);
 
-    // Raw HTTP/1.1 over WiFiClient — bypasses HTTPClient wrapper issues with
-    // persistent member clients on ESP32 Arduino core plain HTTP targets.
-    WiFiClient wc;
-    wc.setTimeout(8);                       // seconds
-    if (!wc.connect(m_host, m_port)) {
-        Logger::logf(LogLevel::WARN, "Api", "TCP connect failed: %s:%u", m_host, m_port);
-        wc.stop();
-        return -1;
-    }
-
     size_t bodyLen = body ? strlen(body) : 0;
-    char req[1024];
-    int n = snprintf(req, sizeof(req),
+    char req[1200];
+    snprintf(req, sizeof(req),
         "%s %s HTTP/1.1\r\n"
-        "Host: %s:%u\r\n"
+        "Host: %s\r\n"
         "Content-Type: application/json\r\n"
         "Content-Length: %u\r\n"
         "Connection: close\r\n"
         "%s%s%s"
         "\r\n",
-        method, uri,
-        m_host, m_port,
-        (unsigned)bodyLen,
+        method, uri, m_host, (unsigned)bodyLen,
         m_token[0] ? "Authorization: Bearer " : "",
         m_token[0] ? m_token : "",
         m_token[0] ? "\r\n" : "");
-    wc.print(req);
-    if (body && bodyLen > 0) wc.print(body);
 
-    // Read status line
-    unsigned long tStart = millis();
-    while (!wc.available() && millis() - tStart < 6000) delay(5);
-    String statusLine = wc.readStringUntil('\n');
     int httpCode = -1;
-    if (statusLine.startsWith("HTTP/")) {
-        int sp1 = statusLine.indexOf(' '), sp2 = statusLine.indexOf(' ', sp1 + 1);
-        if (sp1 > 0 && sp2 > sp1) httpCode = statusLine.substring(sp1 + 1, sp2).toInt();
-    }
 
-    // Skip headers
-    String line;
-    while ((line = wc.readStringUntil('\n')).length() > 1) {}
-
-    // Read body
-    if (resp && respLen > 0) {
-        size_t pos = 0;
-        tStart = millis();
-        while (wc.connected() && millis() - tStart < 4000 && pos < respLen - 1) {
-            if (wc.available()) { resp[pos++] = (char)wc.read(); }
-            else delay(2);
+    if (m_isHttps) {
+        // HTTPS — WiFiClientSecure with setInsecure() skips cert verification.
+        // Acceptable for IoT where both endpoints are controlled. The alternative
+        // (shipping a full CA bundle) is impractical on ESP32 flash.
+        WiFiClientSecure sc;
+        sc.setInsecure();
+        sc.setTimeout(10);
+        if (!sc.connect(m_host, m_port)) {
+            Logger::logf(LogLevel::WARN,"Api","HTTPS connect failed: %s:%u", m_host, m_port);
+            return -1;
         }
-        resp[pos] = '\0';
+        sc.print(req);
+        if (body && bodyLen > 0) sc.print(body);
+        unsigned long t0 = millis();
+        while (!sc.available() && millis()-t0 < 8000) delay(5);
+        String sl = sc.readStringUntil('\n');
+        if (sl.startsWith("HTTP/")) {
+            int p1=sl.indexOf(' '), p2=sl.indexOf(' ',p1+1);
+            if (p1>0&&p2>p1) httpCode=sl.substring(p1+1,p2).toInt();
+        }
+        String line; while ((line=sc.readStringUntil('\n')).length()>1) {}
+        if (resp && respLen>0) {
+            size_t pos=0; t0=millis();
+            while (sc.connected()&&millis()-t0<5000&&pos<respLen-1) {
+                if (sc.available()) resp[pos++]=(char)sc.read(); else delay(2);
+            }
+            resp[pos]='\0';
+        }
+        sc.stop();
+    } else {
+        // HTTP — plain WiFiClient for local development
+        WiFiClient wc;
+        wc.setTimeout(8);
+        if (!wc.connect(m_host, m_port)) {
+            Logger::logf(LogLevel::WARN,"Api","HTTP connect failed: %s:%u", m_host, m_port);
+            return -1;
+        }
+        wc.print(req);
+        if (body && bodyLen > 0) wc.print(body);
+        unsigned long t0 = millis();
+        while (!wc.available() && millis()-t0 < 6000) delay(5);
+        String sl = wc.readStringUntil('\n');
+        if (sl.startsWith("HTTP/")) {
+            int p1=sl.indexOf(' '), p2=sl.indexOf(' ',p1+1);
+            if (p1>0&&p2>p1) httpCode=sl.substring(p1+1,p2).toInt();
+        }
+        String line; while ((line=wc.readStringUntil('\n')).length()>1) {}
+        if (resp && respLen>0) {
+            size_t pos=0; t0=millis();
+            while (wc.connected()&&millis()-t0<4000&&pos<respLen-1) {
+                if (wc.available()) resp[pos++]=(char)wc.read(); else delay(2);
+            }
+            resp[pos]='\0';
+        }
+        wc.stop();
     }
-    wc.stop();
 
-    Logger::logf(LogLevel::DEBUG, "Api", "%s %s -> HTTP %d", method, uri, httpCode);
+    Logger::logf(LogLevel::DEBUG,"Api","%s %s -> HTTP %d", method, uri, httpCode);
     return httpCode;
 }
 
+// ---------------------------------------------------------------------------
+// update() — cooperative polling
+// ---------------------------------------------------------------------------
 void ApiClient::update() {
     if (m_host[0]=='\0') return;
     if (!m_wifi->isConnected()) { m_tokenValid=false; m_wifiReadyMs=0; return; }
-    // Guard: give the IP stack 1 s to stabilize after Wi-Fi association before
-    // attempting any TCP connection (isConnected() can return true before the
-    // DHCP lease is fully usable on some AP/router combinations).
-    if (m_wifiReadyMs == 0) { m_wifiReadyMs = millis(); return; }
-    if (millis() - m_wifiReadyMs < 1000UL) return;
+    if (m_wifiReadyMs==0) { m_wifiReadyMs=millis(); return; }
+    if (millis()-m_wifiReadyMs < 1000UL) return;
     if (!ensureToken()) return;
     const ConnectivityConfig& c=m_cfgMgr->getConfig().connectivity;
     uint32_t now=millis();
-    if (now-m_lastOrder >=c.orderPollIntervalMs)    { m_lastOrder =now; pollOrders();    }
-    if (now-m_lastStatus>=c.statusReportIntervalMs) { m_lastStatus=now; putStatus();     }
-    if (now-m_lastConfig>=c.configPollIntervalMs)   { m_lastConfig=now; checkConfig();   }
+    if (now-m_lastOrder >=c.orderPollIntervalMs)     { m_lastOrder =now; pollOrders();    }
+    if (now-m_lastStatus>=c.statusReportIntervalMs)  { m_lastStatus=now; putStatus();     }
+    if (now-m_lastConfig>=c.configPollIntervalMs)    { m_lastConfig=now; checkConfig();   }
     if (now-m_lastSched >=c.schedulePollIntervalMs)  { m_lastSched =now; syncSchedules(); }
     reportOutcome();
     if (!m_bootInterruptChecked) reportBootInterrupted();
 }
 
+// ---------------------------------------------------------------------------
+// Order polling
+// ---------------------------------------------------------------------------
 void ApiClient::pollOrders() {
     char path[128],resp[512];
     snprintf(path,sizeof(path),"/devices/%s/orders/pending",m_deviceId);
@@ -196,6 +232,9 @@ void ApiClient::pollOrders() {
     Logger::logf(LogLevel::INFO,"Api","order %.8s... accepted; cycle %.2f s",orderId,(float)dur);
 }
 
+// ---------------------------------------------------------------------------
+// Result reporting
+// ---------------------------------------------------------------------------
 void ApiClient::reportOutcome() {
     DispenserController::CycleOutcome out;
     if (!m_controller->consumeOutcome(out)) return;
@@ -214,8 +253,7 @@ void ApiClient::reportOutcome() {
         (unsigned long)esp_random(),(unsigned long)(esp_random()>>1),
         spec.result,out.durationSeconds,
         spec.rejectionReason?"\"":"",spec.rejectionReason?spec.rejectionReason:"null",spec.rejectionReason?"\"":"",
-        lv?"\"":"",lv?lv:"null",lv?"\"":"",
-        out.distanceCm);
+        lv?"\"":"",lv?lv:"null",lv?"\"":"",out.distanceCm);
     char path[160];
     snprintf(path,sizeof(path),"/devices/%s/orders/%s/result",m_deviceId,out.apiOrderId);
     int code=httpJson("POST",path,body,nullptr,0);
@@ -242,6 +280,9 @@ void ApiClient::reportBootInterrupted() {
     else Logger::logf(LogLevel::WARN,"Api","interrupted report failed (HTTP %d)",code);
 }
 
+// ---------------------------------------------------------------------------
+// Status report
+// ---------------------------------------------------------------------------
 void ApiClient::putStatus() {
     SensorResult r=m_sensor->measure();
     const char* lv=r.valid?ApiResultMapping::foodLevelName(r.level):nullptr;
@@ -270,6 +311,9 @@ void ApiClient::putStatus() {
     else           Logger::log(LogLevel::INFO,"Api","status report delivered");
 }
 
+// ---------------------------------------------------------------------------
+// Config sync
+// ---------------------------------------------------------------------------
 void ApiClient::checkConfig() {
     char path[128],resp[128];
     snprintf(path,sizeof(path),"/devices/%s/config/version",m_deviceId);
@@ -310,12 +354,14 @@ void ApiClient::checkConfig() {
     strncpy(cfg.connectivity.password,m_cfgMgr->getConfig().connectivity.password,sizeof(cfg.connectivity.password)-1);
     if (!ConfigValidator::validate(cfg)) { Logger::log(LogLevel::WARN,"Api","fetched config invalid; kept local"); return; }
     if (!m_cfgMgr->applyConfig(cfg)) return;
-    m_storage->saveConfig(cfg);
-    m_servo->init(cfg.servo);
+    m_storage->saveConfig(cfg); m_servo->init(cfg.servo);
     m_cfgVersion=ver; m_storage->saveConfigVersion(ver);
     Logger::logf(LogLevel::INFO,"Api","config v%lu applied",(unsigned long)ver);
 }
 
+// ---------------------------------------------------------------------------
+// Schedule sync
+// ---------------------------------------------------------------------------
 void ApiClient::syncSchedules() {
     char path[128],resp[2048];
     snprintf(path,sizeof(path),"/devices/%s/schedules/sync",m_deviceId);
