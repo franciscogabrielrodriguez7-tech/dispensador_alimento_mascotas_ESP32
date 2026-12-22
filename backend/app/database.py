@@ -1,95 +1,74 @@
 """
-Database engine — dual-mode: async (local uvicorn) or sync (Vercel serverless).
+Database engine — async (local uvicorn + Railway) using asyncpg.
 
-Rule: set DATABASE_URL in environment.
-  - Local dev:  postgresql+asyncpg://...   (fast async, long-running process)
-  - Vercel:     postgresql+psycopg2://...  (sync, one connection per invocation)
-  - Supabase:   use the POOLER URL (port 6543, Transaction mode), not the
-                direct URL (port 5432) — serverless opens many short connections.
+Railway allows outbound TCP so we keep the full async SQLAlchemy + asyncpg
+stack everywhere.  The sync/psycopg2 path that was needed for Vercel is no
+longer required.
 
-Never commit credentials. Use .env locally; Vercel project env vars in prod.
+Environment variable DATABASE_URL must be set:
+  Local:   postgresql+asyncpg://user:pass@localhost:5432/dbname
+  Railway / Supabase direct:
+           postgresql+asyncpg://postgres.[ref]:pass@db.xxx.supabase.co:5432/postgres
+  Supabase pooler (transaction mode, port 6543):
+           postgresql+asyncpg://postgres.[ref]:pass@aws-x.pooler.supabase.com:6543/postgres
 """
 
 from __future__ import annotations
 
 import os
 
+from sqlalchemy.ext.asyncio import (
+    AsyncSession,
+    async_sessionmaker,
+    create_async_engine,
+)
 from sqlalchemy.orm import DeclarativeBase
 
-_raw_url: str = os.environ.get("DATABASE_URL", "")
+_raw: str = os.environ.get("DATABASE_URL", "")
 
 
-# Normalise bare postgresql:// / postgres:// to explicit psycopg2 driver so
-# Supabase / Neon connection strings work without editing.
+# Normalise plain postgresql:// / postgres:// to asyncpg driver so Railway's
+# auto-generated DATABASE_URL and Supabase URLs work without manual editing.
 def _normalise(url: str) -> str:
-    for prefix in ("postgresql://", "postgres://"):
-        if url.startswith(prefix):
-            return url.replace(prefix, "postgresql+psycopg2://", 1)
-    # Add sslmode=require for Supabase pooler if not already present
-    if "psycopg2" in url and "sslmode" not in url and "supabase" in url:
-        sep = "&" if "?" in url else "?"
-        url = url + sep + "sslmode=require"
+    for src, dst in (
+        ("postgresql+psycopg2://", "postgresql+asyncpg://"),
+        ("postgresql://", "postgresql+asyncpg://"),
+        ("postgres://", "postgresql+asyncpg://"),
+    ):
+        if url.startswith(src):
+            return dst + url[len(src) :]
     return url
 
 
-_db_url = _normalise(_raw_url)
-_use_async = "asyncpg" in _db_url
+_db_url = _normalise(_raw)
 
 
 class Base(DeclarativeBase):
     pass
 
 
-if _use_async:
-    # ------------------------------------------------------------------ async
-    from sqlalchemy.ext.asyncio import (
-        AsyncSession,
-        async_sessionmaker,
-        create_async_engine,
-    )
+engine = create_async_engine(
+    _db_url,
+    echo=os.environ.get("ENVIRONMENT") == "development",
+    pool_pre_ping=True,
+    # Keep pool small so the process works both locally and on Railway's
+    # single-instance free tier without exhausting Supabase connection limits.
+    pool_size=5,
+    max_overflow=10,
+)
 
-    engine = create_async_engine(
-        _db_url,
-        echo=os.environ.get("ENVIRONMENT") == "development",
-        pool_pre_ping=True,
-    )
-    AsyncSessionLocal = async_sessionmaker(
-        bind=engine,
-        class_=AsyncSession,
-        expire_on_commit=False,
-    )
+AsyncSessionLocal = async_sessionmaker(
+    bind=engine,
+    class_=AsyncSession,
+    expire_on_commit=False,
+)
 
-    async def get_db():
-        async with AsyncSessionLocal() as session:
-            try:
-                yield session
-                await session.commit()
-            except Exception:
-                await session.rollback()
-                raise
 
-else:
-    # ---------------------------------------------------------- sync (Vercel)
-    from sqlalchemy import create_engine
-    from sqlalchemy.orm import sessionmaker
-
-    engine = create_engine(
-        _db_url,
-        echo=os.environ.get("ENVIRONMENT") == "development",
-        pool_pre_ping=True,
-        # Minimal pool for serverless: one connection per function invocation.
-        pool_size=1,
-        max_overflow=0,
-    )
-    SessionLocal = sessionmaker(bind=engine, autocommit=False, autoflush=False)
-
-    def get_db():
-        db = SessionLocal()
+async def get_db() -> AsyncSession:
+    async with AsyncSessionLocal() as session:
         try:
-            yield db
-            db.commit()
+            yield session
+            await session.commit()
         except Exception:
-            db.rollback()
+            await session.rollback()
             raise
-        finally:
-            db.close()

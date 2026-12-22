@@ -1,39 +1,42 @@
 """
-Alembic env.py — dual-mode: async (asyncpg) or sync (psycopg2 / Supabase pooler).
+Alembic env.py — uses asyncpg for Railway/production, falls back to sync
+psycopg2 when DATABASE_URL contains 'psycopg2' (e.g. local quick migrations).
 
-The active mode is chosen from the DATABASE_URL scheme, same logic as
-app/database.py.  Run migrations against Supabase with:
-
-    set DATABASE_URL=postgresql+psycopg2://...@pooler.supabase.com:6543/postgres
+Run against Supabase from your machine:
+    set DATABASE_URL=postgresql+asyncpg://postgres:[pw]@db.[ref].supabase.co:5432/postgres
     alembic upgrade head
 """
 
+import asyncio
+import os
 from logging.config import fileConfig
 
 from alembic import context
-from app.config import settings
 from app.database import Base
 from app.models import *
 from sqlalchemy import engine_from_config, pool
+from sqlalchemy.ext.asyncio import async_engine_from_config
 
 # ---------------------------------------------------------------------------
-# Alembic Config object (gives access to alembic.ini)
+# Normalise DATABASE_URL
+# ---------------------------------------------------------------------------
+_raw: str = os.environ.get("DATABASE_URL", "")
+
+for _src, _dst in (
+    ("postgresql+psycopg2://", "postgresql+asyncpg://"),
+    ("postgresql://", "postgresql+asyncpg://"),
+    ("postgres://", "postgresql+asyncpg://"),
+):
+    if _raw.startswith(_src):
+        _raw = _dst + _raw[len(_src) :]
+        break
+
+_use_async = "asyncpg" in _raw
+
+# ---------------------------------------------------------------------------
+# Alembic config
 # ---------------------------------------------------------------------------
 config = context.config
-
-# Normalise URL: replace plain postgresql:// with psycopg2 driver so Supabase
-# pooler URLs work without manual editing.
-_raw = settings.database_url
-# Normalise plain postgresql:// to psycopg2 driver
-for _prefix in ("postgresql://", "postgres://"):
-    if _raw.startswith(_prefix):
-        _raw = _raw.replace(_prefix, "postgresql+psycopg2://", 1)
-        break
-# Supabase pooler requires SSL
-if "supabase" in _raw and "sslmode" not in _raw:
-    _sep = "&" if "?" in _raw else "?"
-    _raw = _raw + _sep + "sslmode=require"
-
 config.set_main_option("sqlalchemy.url", _raw)
 
 if config.config_file_name is not None:
@@ -41,9 +44,10 @@ if config.config_file_name is not None:
 
 target_metadata = Base.metadata
 
-_use_async = "asyncpg" in _raw
 
-
+# ---------------------------------------------------------------------------
+# Offline
+# ---------------------------------------------------------------------------
 def run_migrations_offline() -> None:
     context.configure(
         url=_raw,
@@ -56,7 +60,7 @@ def run_migrations_offline() -> None:
 
 
 # ---------------------------------------------------------------------------
-# Sync path  (psycopg2 — Supabase pooler, any sync driver)
+# Sync (psycopg2 — only used if someone passes a psycopg2 URL explicitly)
 # ---------------------------------------------------------------------------
 def run_migrations_sync() -> None:
     connectable = engine_from_config(
@@ -71,14 +75,10 @@ def run_migrations_sync() -> None:
 
 
 # ---------------------------------------------------------------------------
-# Async path  (asyncpg — local uvicorn)
+# Async (asyncpg — default for Railway and direct Supabase)
 # ---------------------------------------------------------------------------
 def run_migrations_async() -> None:
-    import asyncio
-
-    from sqlalchemy.ext.asyncio import async_engine_from_config
-
-    async def _run():
+    async def _run() -> None:
         connectable = async_engine_from_config(
             config.get_section(config.config_ini_section, {}),
             prefix="sqlalchemy.",
@@ -87,7 +87,8 @@ def run_migrations_async() -> None:
         async with connectable.connect() as connection:
             await connection.run_sync(
                 lambda conn: context.configure(
-                    connection=conn, target_metadata=target_metadata
+                    connection=conn,
+                    target_metadata=target_metadata,
                 )
             )
             async with connection.begin():
