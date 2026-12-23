@@ -17,7 +17,7 @@ import { CardSkeleton } from '@/components/Skeleton';
 import { StatusBadge } from '@/components/StatusBadge';
 import { env } from '@/config/env';
 import { toSafeUserMessage } from '@/services/api/errors';
-import type { FeedingOrder, Measurement, Schedule } from '@/types/api';
+import type { FeedingOrder, FoodLevel, Measurement, Schedule } from '@/types/api';
 import {
   formatDateTime,
   formatDurationSeconds,
@@ -100,7 +100,11 @@ export function DashboardPage() {
   const connection = mapConnectionStatus(selectedDevice.connectionStatus);
   const opState = mapOperationalState(selectedDevice.operationalState);
   const food = mapFoodLevel(
-    latestMeasurement?.foodLevel,
+    // Prefer validated measurement; fall back to the last food_level reported
+    // in the device status (the ESP32 includes it in every PUT /status call).
+    latestMeasurement?.valid
+      ? latestMeasurement.foodLevel
+      : ((selectedDevice.lastFoodLevel as FoodLevel | null | undefined) ?? null),
     Boolean(latestMeasurement?.valid)
   );
   const nextFeeding = getNextScheduledFeeding(schedules);

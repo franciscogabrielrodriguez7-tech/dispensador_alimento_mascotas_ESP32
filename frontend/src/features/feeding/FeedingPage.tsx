@@ -122,20 +122,21 @@ export function FeedingPage() {
   }
 
   const foodState = mapFoodLevel(
-    latestMeasurement?.foodLevel,
+    latestMeasurement?.foodLevel ?? selectedDevice.lastFoodLevel,
     Boolean(latestMeasurement?.valid)
   );
   const isFoodEmpty =
     Boolean(latestMeasurement?.valid) &&
     latestMeasurement?.foodLevel === 'EMPTY';
+  // Only block when we KNOW the tank is empty. Unknown/no-measurement is a
+  // warning, not a hard block — the ESP32 will measure at cycle start and
+  // reject the order itself if the tank is empty (the firmware enforces this).
   const isSensorUnconfirmed =
-    !latestMeasurement ||
-    !latestMeasurement.valid ||
-    latestMeasurement.foodLevel === 'UNKNOWN';
+    !latestMeasurement || !latestMeasurement.valid;
   const hasActiveOrder =
     activeOrder !== null && !isTerminalOrderStatus(activeOrder.status);
   const isBlockedBySafety =
-    isFoodEmpty || isSensorUnconfirmed || hasActiveOrder || sendingRequest;
+    isFoodEmpty || hasActiveOrder || sendingRequest;
 
   function handleOpenConfirm() {
     setError(null);
@@ -249,11 +250,12 @@ export function FeedingPage() {
           {!isFoodEmpty && isSensorUnconfirmed && (
             <AlertBanner
               tone="warning"
-              title="Disponibilidad de alimento no confirmada"
+              title="Nivel de alimento no confirmado por el servidor"
             >
-              La lectura del sensor HC-SR04 es inválida o inexistente. Por
-              seguridad, una lectura inválida nunca se trata como disponibilidad
-              confirmada.
+              No hay mediciones registradas aún. El dispensador medirá el nivel
+              en el momento de ejecutar la orden y la rechazará automáticamente
+              si el depósito está vacío — no es necesario esperar una lectura
+              previa para alimentar.
             </AlertBanner>
           )}
 

@@ -90,6 +90,10 @@ export interface Device {
   operationalState: OperationalState;
   configVersion: number;
   scheduleVersion: number;
+  // These fields come from the last device status report stored on the backend.
+  // They are not in the OpenAPI Device schema but are included in lastStatusJson.
+  lastFoodLevel?: FoodLevel | null;
+  lastDistanceCm?: number | null;
 }
 
 export interface DeviceRegistrationRequest {
@@ -131,6 +135,7 @@ export interface ConnectivityConfig {
   statusReportInterval: number;
   configPollInterval: number;
   orderPollInterval: number;
+  schedulePollInterval: number;
 }
 
 export interface DeviceConfig {

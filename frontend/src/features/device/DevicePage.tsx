@@ -402,6 +402,40 @@ export function DevicePage() {
                       })
                     }
                   />
+                  <Input
+                    label="Límite mínimo (°)"
+                    type="number"
+                    min="0"
+                    max="180"
+                    value={config.servo.minAngle}
+                    hint="Límite mecánico inferior del servo"
+                    onChange={(e) =>
+                      setConfig({
+                        ...config,
+                        servo: {
+                          ...config.servo,
+                          minAngle: Number.parseInt(e.target.value, 10) || 0,
+                        },
+                      })
+                    }
+                  />
+                  <Input
+                    label="Límite máximo (°)"
+                    type="number"
+                    min="0"
+                    max="180"
+                    value={config.servo.maxAngle}
+                    hint="Límite mecánico superior del servo"
+                    onChange={(e) =>
+                      setConfig({
+                        ...config,
+                        servo: {
+                          ...config.servo,
+                          maxAngle: Number.parseInt(e.target.value, 10) || 180,
+                        },
+                      })
+                    }
+                  />
                 </div>
               </div>
 
@@ -409,6 +443,11 @@ export function DevicePage() {
                 <h3 style={{ fontSize: 'var(--text-base)' }}>
                   Sensor ultrasónico HC-SR04
                 </h3>
+                <AlertBanner tone="info">
+                  <strong>Calibración de distancias:</strong> mide con el sensor montado en el depósito real.
+                  Lleno → distancia corta. Vacío → distancia larga.
+                  El ESP32 bloquea automáticamente si lee ≥ Vacío.
+                </AlertBanner>
                 <div className="grid-3">
                   <Input
                     label="Distancia lleno (cm)"
@@ -416,6 +455,7 @@ export function DevicePage() {
                     step="0.5"
                     min="0"
                     value={config.sensor.fullDistance}
+                    hint="Lectura cuando el depósito está lleno"
                     onChange={(e) =>
                       setConfig({
                         ...config,
@@ -432,6 +472,7 @@ export function DevicePage() {
                     step="0.5"
                     min="0"
                     value={config.sensor.lowDistance}
+                    hint="A partir de aquí muestra alerta de bajo nivel"
                     onChange={(e) =>
                       setConfig({
                         ...config,
@@ -448,12 +489,64 @@ export function DevicePage() {
                     step="0.5"
                     min="0"
                     value={config.sensor.emptyDistance}
+                    hint="A partir de aquí bloquea la dispensación"
                     onChange={(e) =>
                       setConfig({
                         ...config,
                         sensor: {
                           ...config.sensor,
                           emptyDistance: Number.parseFloat(e.target.value) || 0,
+                        },
+                      })
+                    }
+                  />
+                  <Input
+                    label="Dist. mínima válida (cm)"
+                    type="number"
+                    step="0.5"
+                    min="0"
+                    value={config.sensor.minValidDist}
+                    hint="Lecturas por debajo se descartan"
+                    onChange={(e) =>
+                      setConfig({
+                        ...config,
+                        sensor: {
+                          ...config.sensor,
+                          minValidDist: Number.parseFloat(e.target.value) || 0,
+                        },
+                      })
+                    }
+                  />
+                  <Input
+                    label="Dist. máxima válida (cm)"
+                    type="number"
+                    step="0.5"
+                    min="0"
+                    value={config.sensor.maxValidDist}
+                    hint="Lecturas por encima se descartan"
+                    onChange={(e) =>
+                      setConfig({
+                        ...config,
+                        sensor: {
+                          ...config.sensor,
+                          maxValidDist: Number.parseFloat(e.target.value) || 0,
+                        },
+                      })
+                    }
+                  />
+                  <Input
+                    label="Número de muestras"
+                    type="number"
+                    min="1"
+                    max="20"
+                    value={config.sensor.numSamples}
+                    hint="Lecturas promediadas por medición"
+                    onChange={(e) =>
+                      setConfig({
+                        ...config,
+                        sensor: {
+                          ...config.sensor,
+                          numSamples: Number.parseInt(e.target.value, 10) || 5,
                         },
                       })
                     }
@@ -489,6 +582,7 @@ export function DevicePage() {
                     max="60000"
                     step="1000"
                     value={config.connectivity.orderPollInterval}
+                    hint="Frecuencia con que el ESP32 busca órdenes nuevas"
                     onChange={(e) =>
                       setConfig({
                         ...config,
@@ -507,6 +601,7 @@ export function DevicePage() {
                     max="3600000"
                     step="5000"
                     value={config.connectivity.statusReportInterval}
+                    hint="Frecuencia de envío del estado al servidor"
                     onChange={(e) =>
                       setConfig({
                         ...config,
@@ -514,6 +609,25 @@ export function DevicePage() {
                           ...config.connectivity,
                           statusReportInterval:
                             Number.parseInt(e.target.value, 10) || 10000,
+                        },
+                      })
+                    }
+                  />
+                  <Input
+                    label="Sync de horarios (ms)"
+                    type="number"
+                    min="30000"
+                    max="3600000"
+                    step="30000"
+                    value={config.connectivity.schedulePollInterval ?? 300000}
+                    hint="Frecuencia de sincronización de horarios"
+                    onChange={(e) =>
+                      setConfig({
+                        ...config,
+                        connectivity: {
+                          ...config.connectivity,
+                          schedulePollInterval:
+                            Number.parseInt(e.target.value, 10) || 300000,
                         },
                       })
                     }

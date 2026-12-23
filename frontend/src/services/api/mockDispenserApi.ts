@@ -1,4 +1,4 @@
-import {
+﻿import {
   createOrderRequestSchema,
   createScheduleRequestSchema,
   deviceConfigUpdateSchema,
@@ -198,6 +198,7 @@ export class MockDispenserApi implements DispenserApiClient {
         statusReportInterval: 30000,
         configPollInterval: 60000,
         orderPollInterval: 10000,
+      schedulePollInterval: 300000,
       },
     });
 
@@ -230,6 +231,7 @@ export class MockDispenserApi implements DispenserApiClient {
         statusReportInterval: 30000,
         configPollInterval: 60000,
         orderPollInterval: 10000,
+      schedulePollInterval: 300000,
       },
     });
 
@@ -633,6 +635,7 @@ export class MockDispenserApi implements DispenserApiClient {
         statusReportInterval: 30000,
         configPollInterval: 60000,
         orderPollInterval: 10000,
+      schedulePollInterval: 300000,
       },
     });
     this.schedules.set(deviceId, []);
