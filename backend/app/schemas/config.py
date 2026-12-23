@@ -1,4 +1,5 @@
 from datetime import datetime
+
 from pydantic import BaseModel, Field
 
 
@@ -31,6 +32,7 @@ class ConnectivityConfig(BaseModel):
     status_report_interval: int = Field(ge=10000, le=3600000)
     config_poll_interval: int = Field(ge=10000, le=3600000)
     order_poll_interval: int = Field(ge=1000, le=60000)
+    schedule_poll_interval: int = Field(default=300000, ge=30000, le=3600000)
 
 
 class DeviceConfigBody(BaseModel):

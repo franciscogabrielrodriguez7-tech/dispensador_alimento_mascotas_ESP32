@@ -49,6 +49,7 @@ _DEFAULT_CONFIG = {
         "status_report_interval": 30000,
         "config_poll_interval": 60000,
         "order_poll_interval": 10000,
+        "schedule_poll_interval": 300000,
     },
 }
 
