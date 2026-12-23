@@ -9,13 +9,20 @@ from app.database import get_db
 from app.models.device import Device
 from app.models.user import User
 
-bearer_scheme = HTTPBearer()
+# auto_error=False: when the Authorization header is absent or malformed we
+# raise our own 401 envelope (contract §10) instead of Starlette's bare 403
+# "Not authenticated", which the frontend refresh flow cannot distinguish.
+bearer_scheme = HTTPBearer(auto_error=False)
 
 
 async def get_current_user(
-    credentials: HTTPAuthorizationCredentials = Depends(bearer_scheme),
+    credentials: HTTPAuthorizationCredentials | None = Depends(bearer_scheme),
     db: AsyncSession = Depends(get_db),
 ) -> User:
+    if credentials is None:
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED, detail="Missing bearer token"
+        )
     token = credentials.credentials
     try:
         payload = decode_token(token)
@@ -36,9 +43,13 @@ async def get_current_user(
 
 
 async def get_current_device(
-    credentials: HTTPAuthorizationCredentials = Depends(bearer_scheme),
+    credentials: HTTPAuthorizationCredentials | None = Depends(bearer_scheme),
     db: AsyncSession = Depends(get_db),
 ) -> Device:
+    if credentials is None:
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED, detail="Missing bearer token"
+        )
     token = credentials.credentials
     try:
         payload = decode_token(token)
@@ -79,7 +90,7 @@ async def get_device_owned_by_user(
 
 async def get_user_or_owning_device(
     device_id: str,
-    credentials: HTTPAuthorizationCredentials = Depends(bearer_scheme),
+    credentials: HTTPAuthorizationCredentials | None = Depends(bearer_scheme),
     db: AsyncSession = Depends(get_db),
 ) -> Device:
     """Accept EITHER a user token owning the device OR the device's own token.
@@ -87,6 +98,10 @@ async def get_user_or_owning_device(
     Used by GET /devices/{id}/config: the frontend (user token) and the ESP32
     (device token) both read the same authoritative configuration (AD-009).
     """
+    if credentials is None:
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED, detail="Missing bearer token"
+        )
     token = credentials.credentials
     try:
         payload = decode_token(token)
