@@ -25,6 +25,10 @@ class DeviceResponse(BaseModel):
     operational_state: str
     config_version: int
     schedule_version: int
+    # Convenience fields extracted from the latest status report JSON so the
+    # frontend can show the food level even before measurements are posted.
+    last_food_level: str | None = None
+    last_distance_cm: float | None = None
 
 
 class DeviceStatusReport(BaseModel):
