@@ -50,6 +50,8 @@ export const deviceSchema = z.object({
   ]),
   configVersion: z.number().int().min(0),
   scheduleVersion: z.number().int().min(0),
+  lastFoodLevel: z.enum(['AVAILABLE','LOW','EMPTY','UNKNOWN']).nullable().optional(),
+  lastDistanceCm: z.number().nullable().optional(),
 });
 
 export const deviceListSchema = z.array(deviceSchema);
@@ -123,6 +125,7 @@ export const connectivityConfigSchema = z.object({
   statusReportInterval: z.number().int().min(10000).max(3600000),
   configPollInterval: z.number().int().min(10000).max(3600000),
   orderPollInterval: z.number().int().min(1000).max(60000),
+  schedulePollInterval: z.number().int().min(30000).max(3600000),
 });
 
 export const deviceConfigUpdateSchema = z.object({

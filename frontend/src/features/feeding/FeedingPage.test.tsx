@@ -74,7 +74,7 @@ describe('Manual feeding safety, lifecycle, offline state and duplicate preventi
     ).toBeDisabled();
   });
 
-  it('blocks manual feeding when sensor reading is invalid', async () => {
+  it('warns (but does not block) when sensor reading is invalid', async () => {
     const api = new MockDispenserApi({ latencyMs: 0, autoAdvanceOrders: false });
     api.mockControls.updateSimulationState(PRIMARY_DEVICE_ID, {
       foodLevel: 'UNKNOWN',
@@ -84,11 +84,13 @@ describe('Manual feeding safety, lifecycle, offline state and duplicate preventi
     renderApp({ initialEntries: ['/feeding'], authenticated: true, api });
 
     expect(
-      await screen.findByText(/Disponibilidad de alimento no confirmada/i)
+      await screen.findByText(/Nivel de alimento no confirmado por el servidor/i)
     ).toBeInTheDocument();
+    // The order button stays enabled: the ESP32 measures at cycle start and
+    // rejects server-side if the tank is empty (firmware safety rule).
     expect(
       screen.getByRole('button', { name: /Solicitar alimentación/i })
-    ).toBeDisabled();
+    ).toBeEnabled();
   });
 
   it('displays disconnection banner and RTC autonomy notice when device is offline', async () => {
